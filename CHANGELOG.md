@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.5] - 2026-12-13
+### Security & Maintenance
+- **Security-Fixes (NPM & Dockerfile):** `Dockerfile` auf `node:22.24.0-alpine` aktualisiert (`CVE-2026-143941`, `CVE-2026-143942`), `prisma`, `@prisma/client` und `@prisma/adapter-libsql` auf `7.10.1` (inkl. Runner-CLI) sowie transitive Pakete `effect` (`3.22.6` per Override gegen `GHSA-7589-6fvf-x4pw`), `ws` (`8.23.1`), `mysql2` (`3.24.4`), `deepmerge-ts` (`8.0.2`), `cross-spawn` (`7.1.2`), `fast-uri` (`3.1.9`) und `source-map-js` (`1.3.0`) gepatcht.
+- **Framework- & UI-Updates:** `next` und `eslint-config-next` auf `16.5.1`, `recharts` auf `3.11.3`, `zustand` auf `5.1.0`, `tailwindcss` / `@tailwindcss/postcss` auf `4.3.5`, `tailwind-merge` auf `3.7.3`, `lucide-react` auf `1.91.0` und `tsx` auf `4.23.16` aktualisiert.
+
 ## [1.9.4] - 2026-11-26
 ### Security & Maintenance
 - **Next.js & React Security-Update:** `next` und `eslint-config-next` auf `16.4.6`, `react` und `react-dom` auf `19.3.1` sowie `sharp` auf `0.35.5` aktualisiert (inkl. der gebündelten RSC-Runtime gegen `CVE-2026-126187` und `GHSA-pc58-hwjq-p385`).

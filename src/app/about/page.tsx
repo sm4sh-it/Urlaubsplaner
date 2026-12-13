@@ -93,12 +93,24 @@ export default function AboutPage() {
             </h2>
 
             <div className="space-y-8">
-              {/* V 1.9.4 */}
+              {/* V 1.9.5 */}
               <div className="relative pl-7 border-l-2 border-brand-500">
                 <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-brand-500 ring-4 ring-white dark:ring-[#0d141d] shadow-sm shadow-brand-500/50" />
                 <div className="flex items-center gap-3 mb-3">
-                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 m-0">Version 1.9.4</h3>
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 m-0">Version 1.9.5</h3>
                   <span className="text-xs px-2.5 py-0.5 bg-brand-500/15 border border-brand-500/20 text-brand-600 dark:text-brand-400 rounded-full font-bold">Aktuell</span>
+                </div>
+                <ul className="list-disc list-outside ml-4 mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                  <li><strong>Security-Fixes (NPM &amp; Dockerfile):</strong> Basisimage auf <code>node:22.24.0-alpine</code> aktualisiert, Prisma (<code>7.10.1</code>, inkl. Runner-CLI) sowie transitive Pakete wie <code>effect</code> (<code>3.22.6</code>), <code>ws</code> (<code>8.23.1</code>), <code>mysql2</code> (<code>3.24.4</code>), <code>deepmerge-ts</code> (<code>8.0.2</code>), <code>cross-spawn</code> (<code>7.1.2</code>) und <code>source-map-js</code> (<code>1.3.0</code>) gepatcht.</li>
+                  <li><strong>Framework- &amp; UI-Updates:</strong> <code>next</code> und <code>eslint-config-next</code> auf <code>16.5.1</code>, <code>recharts</code> auf <code>3.11.3</code>, <code>zustand</code> auf <code>5.1.0</code>, <code>tailwindcss</code> auf <code>4.3.5</code>, <code>tailwind-merge</code> auf <code>3.7.3</code> und <code>lucide-react</code> auf <code>1.91.0</code> aktualisiert.</li>
+                </ul>
+              </div>
+
+              {/* V 1.9.4 */}
+              <div className="relative pl-7 border-l-2 border-slate-200 dark:border-white/10">
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
+                <div className="flex items-center gap-3 mb-3">
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 m-0">Version 1.9.4</h3>
                 </div>
                 <ul className="list-disc list-outside ml-4 mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                   <li><strong>Next.js &amp; React Security-Update:</strong> <code>next</code> und <code>eslint-config-next</code> auf <code>16.4.6</code>, <code>react</code> und <code>react-dom</code> auf <code>19.3.1</code> sowie <code>sharp</code> auf <code>0.35.5</code> aktualisiert (inkl. RSC-Runtime gegen <code>CVE-2026-126187</code> und <code>GHSA-pc58-hwjq-p385</code>).</li>
