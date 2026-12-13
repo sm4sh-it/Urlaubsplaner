@@ -13,7 +13,7 @@
     "screenshots": "tsx scripts/take_screenshots.ts"
   },
   "dependencies": {
-    "@libsql/client": "^0.17.4",
+    "@libsql/client": "^0.18.0",
     "@prisma/adapter-libsql": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "clsx": "^2.1.1",
