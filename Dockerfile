@@ -37,8 +37,8 @@ ENV DATABASE_URL="file:/app/data/dev.db"
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Install dotenv and fixed Prisma CLI for runtime db push (with patched effect override)
-RUN printf '{"overrides":{"effect":"^3.22.6"}}\n' > package.json && \
+# Install dotenv and fixed Prisma CLI for runtime db push (with patched overrides)
+RUN printf '{"overrides":{"effect":"^3.22.6","mysql2":"^3.27.0"}}\n' > package.json && \
     npm install dotenv prisma@7.10.1 && \
     chown -R nextjs:nodejs /app/node_modules /app/package.json /app/package-lock.json
 
