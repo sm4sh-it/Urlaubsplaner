@@ -1,5 +1,12 @@
 import { getTripDayVacationCost, calculateTripVacationCost } from '../src/lib/tripUtils';
 import { getProfileStatsForYear } from '../src/lib/profileUtils';
+import {
+  buildApiSummary,
+  buildUniqueProfileSlugs,
+  filterProfiles,
+  formatTripLocation,
+  slugifyProfileName,
+} from '../src/lib/apiSummary';
 import type { Trip, Profile, CalendarEntry } from '../src/types';
 
 function assert(condition: boolean, message: string) {
@@ -183,4 +190,204 @@ const stats2026WithSick = getProfileStatsForYear(profileMultiYear, 2026, [], ent
 assert(stats2026WithSick !== null, 'Stats should not be null');
 assert(stats2026WithSick!.remainingLeave === 28.0, `Expected carryover 28.0, got ${stats2026WithSick?.remainingLeave}`);
 
-console.log('\n🎉 ALL 8 TRIP CALCULATION & INTEGRATION TESTS PASSED PERFECTLY! 🎉\n');
+const baseSummaryOptions = (includeTokens: string[] = []) => ({
+  tripStatuses: ['Gebucht', 'In Planung'],
+  tripTypes: ['Urlaub'],
+  expiryWarningDays: null,
+  include: new Set(includeTokens),
+  limit: 5,
+});
+
+console.log('\n--- TEST 9: API Summary Carryover Warning BEFORE Expiry Date ---');
+// 2026-02-02 (Mo) to 2026-02-03 (Di) = 2 workdays planned before 2026-03-31
+const entries2DaysBeforeExpiry: CalendarEntry[] = [
+  { id: 'e-1', profileId: 'user-1', date: '2026-02-02', type: 'U' },
+  { id: 'e-2', profileId: 'user-1', date: '2026-02-03', type: 'U' },
+];
+const summaryBeforeExpiry = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-02-15',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: entries2DaysBeforeExpiry,
+  trips: [],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryBeforeExpiry.carryover_total === 5, `Expected carryover_total 5, got ${summaryBeforeExpiry.carryover_total}`);
+assert(summaryBeforeExpiry.carryover_at_risk === 3, `Expected carryover_at_risk 3, got ${summaryBeforeExpiry.carryover_at_risk}`);
+assert(summaryBeforeExpiry.carryover_expired === 0, `Expected carryover_expired 0, got ${summaryBeforeExpiry.carryover_expired}`);
+assert(summaryBeforeExpiry.carryover_warning_active === true, 'Expected carryover_warning_active to be true before expiry');
+assert(summaryBeforeExpiry.leave_effective_total === 35, `Expected leave_effective_total 35, got ${summaryBeforeExpiry.leave_effective_total}`);
+assert(summaryBeforeExpiry.leave_remaining === 33, `Expected leave_remaining 33, got ${summaryBeforeExpiry.leave_remaining}`);
+
+console.log('\n--- TEST 10: API Summary Carryover Fully Covered BEFORE Expiry Date ---');
+const entries5DaysBeforeExpiry: CalendarEntry[] = [
+  { id: 'e-10', profileId: 'user-1', date: '2026-02-02', type: 'U' },
+  { id: 'e-11', profileId: 'user-1', date: '2026-02-03', type: 'U' },
+  { id: 'e-12', profileId: 'user-1', date: '2026-02-04', type: 'U' },
+  { id: 'e-13', profileId: 'user-1', date: '2026-02-05', type: 'U' },
+  { id: 'e-14', profileId: 'user-1', date: '2026-02-06', type: 'U' },
+];
+const summaryCovered = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-02-15',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: entries5DaysBeforeExpiry,
+  trips: [],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryCovered.carryover_at_risk === 0, `Expected carryover_at_risk 0, got ${summaryCovered.carryover_at_risk}`);
+assert(summaryCovered.carryover_warning_active === false, 'Expected carryover_warning_active false when covered');
+
+console.log('\n--- TEST 11: API Summary Carryover AFTER Expiry Date ---');
+const summaryAfterExpiry = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-06-15',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: entries2DaysBeforeExpiry,
+  trips: [],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryAfterExpiry.carryover_at_risk === 0, `Expected carryover_at_risk 0 after expiry, got ${summaryAfterExpiry.carryover_at_risk}`);
+assert(summaryAfterExpiry.carryover_expired === 3, `Expected carryover_expired 3 after expiry, got ${summaryAfterExpiry.carryover_expired}`);
+assert(summaryAfterExpiry.carryover_warning_active === false, 'Expected carryover_warning_active false after expiry');
+assert(summaryAfterExpiry.leave_effective_total === 32, `Expected leave_effective_total 32, got ${summaryAfterExpiry.leave_effective_total}`);
+assert(summaryAfterExpiry.leave_remaining === 30, `Expected leave_remaining 30, got ${summaryAfterExpiry.leave_remaining}`);
+
+console.log('\n--- TEST 12: Multi-Year Carryover Uses stats.remainingLeave (Not profile.remainingLeave) ---');
+const summaryMultiYear = buildApiSummary({
+  profiles: [profileMultiYear], // profile.remainingLeave === 0, startYear === 2025
+  year: 2026,
+  today: '2026-02-01',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [],
+  trips: [trip2025], // used 1 day in 2025 -> 29 carryover in 2026
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryMultiYear.carryover_total === 29, `Expected carryover_total 29, got ${summaryMultiYear.carryover_total}`);
+assert(summaryMultiYear.carryover_at_risk === 29, `Expected carryover_at_risk 29, got ${summaryMultiYear.carryover_at_risk}`);
+assert(summaryMultiYear.carryover_warning_active === true, 'Expected carryover_warning_active true for calculated multi-year carryover');
+
+console.log('\n--- TEST 13: Slugs, ALLE_FERIEN Filter, Active/Next Trip, Location Dedupe & Privacy Defaults ---');
+const umlautProfile: Profile = {
+  ...dummyProfile,
+  id: 'user-juergen',
+  name: 'Jürgen Müller',
+};
+const virtualProfile: Profile = {
+  ...dummyProfile,
+  id: 'ALLE_FERIEN',
+  name: 'AlleFerien',
+};
+assert(slugifyProfileName('Jürgen Müller') === 'juergen_mueller', `Unexpected slug: ${slugifyProfileName('Jürgen Müller')}`);
+const slugMap = buildUniqueProfileSlugs([umlautProfile, virtualProfile]);
+assert(!slugMap.has('ALLE_FERIEN'), 'ALLE_FERIEN must not be included in slugMap');
+assert(filterProfiles([umlautProfile, virtualProfile], slugMap, null).length === 1, 'ALLE_FERIEN must be stripped');
+assert(filterProfiles([umlautProfile, virtualProfile], slugMap, 'juergen_mueller').length === 1, 'Slug filter should match Jürgen Müller');
+assert(filterProfiles([umlautProfile, virtualProfile], slugMap, 'Jürgen Müller').length === 1, 'Name filter should match Jürgen Müller');
+assert(
+  formatTripLocation({ location: 'Palma de Mallorca, Spanien', country: 'Spanien' }) === 'Palma de Mallorca, Spanien',
+  'Country suffix must not duplicate'
+);
+
+const activeTripNow: Trip = {
+  ...tripFrMoFeierabend,
+  id: 'trip-now',
+  title: 'Aktiver Urlaub',
+  startDate: '2026-07-01',
+  endDate: '2026-07-10',
+  profiles: [{ id: 'user-juergen' }],
+  location: 'Palma de Mallorca, Spanien',
+  country: 'Spanien',
+  budget: 2000,
+  cost: 1800,
+};
+const futureTripLater: Trip = {
+  ...tripFrMoFeierabend,
+  id: 'trip-later',
+  title: 'Herbsturlaub',
+  startDate: '2026-07-20',
+  endDate: '2026-07-25',
+  profiles: [{ id: 'user-juergen' }],
+  location: 'Bozen',
+  country: 'Italien',
+  budget: 1500,
+  cost: 1200,
+};
+const sickEntry2026: CalendarEntry[] = [
+  { id: 'sick-2026-1', profileId: 'user-juergen', date: '2026-01-12', type: 'K' },
+];
+const summaryPrivacy = buildApiSummary({
+  profiles: [umlautProfile, virtualProfile],
+  year: 2026,
+  today: '2026-07-05',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: sickEntry2026,
+  trips: [activeTripNow, futureTripLater],
+  holidaysByState: { NW: { '2026-10-03': 'Tag der Deutschen Einheit' } },
+  options: baseSummaryOptions(),
+});
+assert(summaryPrivacy.profile_count === 1, `Expected 1 real profile, got ${summaryPrivacy.profile_count}`);
+assert('juergen_mueller' in summaryPrivacy.by_profile, 'Expected by_profile.juergen_mueller key');
+assert(summaryPrivacy.is_on_vacation === true, 'Expected is_on_vacation true');
+assert(summaryPrivacy.current_trip_days_remaining === 5, `Expected current_trip_days_remaining 5, got ${summaryPrivacy.current_trip_days_remaining}`);
+assert(summaryPrivacy.next_trip_title === 'Herbsturlaub', `Expected next_trip_title Herbsturlaub, got ${summaryPrivacy.next_trip_title}`);
+assert(summaryPrivacy.next_trip_days_until === 15, `Expected next_trip_days_until 15, got ${summaryPrivacy.next_trip_days_until}`);
+assert(summaryPrivacy.next_trip_location === 'Bozen, Italien', `Expected Bozen, Italien, got ${summaryPrivacy.next_trip_location}`);
+assert(summaryPrivacy.sick_days === undefined, 'sick_days must be omitted by default');
+assert(summaryPrivacy.next_trip_cost === undefined, 'next_trip_cost must be omitted by default');
+assert(summaryPrivacy.next_trip_budget === undefined, 'next_trip_budget must be omitted by default');
+assert(summaryPrivacy.upcoming_trips === undefined, 'upcoming_trips must be omitted by default');
+
+console.log('\n--- TEST 14: Optional include=trips,vacations,stats,sick,costs ---');
+// 2026-05-14 is Ascension Day (Christi Himmelfahrt, Thu); 2026-05-15 (Fri) is a bridge day
+const bridgeEntry: CalendarEntry[] = [
+  ...sickEntry2026,
+  { id: 'bridge-1', profileId: 'user-juergen', date: '2026-05-15', type: 'U' },
+];
+const summaryIncluded = buildApiSummary({
+  profiles: [umlautProfile],
+  year: 2026,
+  today: '2026-07-05',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: bridgeEntry,
+  trips: [activeTripNow, futureTripLater],
+  holidaysByState: {
+    NW: {
+      '2026-05-14': 'Christi Himmelfahrt',
+      '2026-10-03': 'Tag der Deutschen Einheit',
+    },
+  },
+  schoolVacationsByState: {
+    NW: [{ start: '2026-07-20', end: '2026-09-01', name: 'Sommerferien', stateCode: 'NW' }],
+  },
+  options: baseSummaryOptions(['trips', 'vacations', 'stats', 'sick', 'costs']),
+});
+assert(summaryIncluded.sick_days === 1, `Expected sick_days 1, got ${summaryIncluded.sick_days}`);
+assert(summaryIncluded.next_trip_budget === 1500, `Expected next_trip_budget 1500, got ${summaryIncluded.next_trip_budget}`);
+assert(summaryIncluded.next_trip_cost === 1200, `Expected next_trip_cost 1200, got ${summaryIncluded.next_trip_cost}`);
+assert(summaryIncluded.upcoming_trips?.length === 1, `Expected 1 upcoming trip, got ${summaryIncluded.upcoming_trips?.length}`);
+assert(summaryIncluded.next_school_vacation?.name === 'Sommerferien', `Expected Sommerferien, got ${summaryIncluded.next_school_vacation?.name}`);
+assert(summaryIncluded.by_profile.juergen_mueller.bridge_days_used === 1, `Expected bridge_days_used 1, got ${summaryIncluded.by_profile.juergen_mueller.bridge_days_used}`);
+assert((summaryIncluded.by_profile.juergen_mueller.work_days_possible ?? 0) > 200, 'Expected work_days_possible > 200');
+assert((summaryIncluded.by_profile.juergen_mueller.work_days_net ?? 0) < (summaryIncluded.by_profile.juergen_mueller.work_days_possible ?? 0), 'Expected work_days_net < work_days_possible');
+
+console.log('\n🎉 ALL 14 TRIP & API SUMMARY TESTS PASSED PERFECTLY! 🎉\n');

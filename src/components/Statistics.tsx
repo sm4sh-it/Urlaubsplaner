@@ -221,7 +221,7 @@ export default function Statistics() {
       </div>
 
       {/* Resturlaub Expiry Notice (if applicable) */}
-      {activeProfile.remainingLeave > 0 && (
+      {stats.remainingLeave > 0 && (
         <div className={`text-xs p-2.5 rounded-xl border flex items-start gap-2 ${
           ungenutzterResturlaub > 0 
             ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20" 

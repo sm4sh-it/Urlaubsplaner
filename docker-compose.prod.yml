@@ -14,6 +14,11 @@ services:
       - AUTH_ENABLED=true
       # Das zwingend erforderliche Passwort, wenn AUTH_ENABLED=true ist
       - APP_PASSWORD=sm4sh
+      # Optional: Zeitzone für API-Countdowns (Standard: Europe/Berlin)
+      # - TZ=Europe/Berlin
+      # Optional: API-Schlüssel für GET /api/v1/summary (Home Assistant, Homepage, Smart Mirror)
+      # Bleibt leer/auskommentiert -> API deaktiviert (HTTP 503 bei AUTH_ENABLED=true)
+      # - API_KEY=dein-sicherer-api-key
 
 volumes:
   urlaubsplaner_data:
