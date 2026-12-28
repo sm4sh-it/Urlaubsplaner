@@ -17,7 +17,9 @@ export async function createTrip(data: any) {
         }
       },
       include: {
-        profiles: true
+        profiles: true,
+        budgetRel: { select: { id: true } },
+        packingList: { select: { id: true } }
       }
     })
 
@@ -66,7 +68,9 @@ export async function updateTrip(id: string, data: any) {
       }
     },
     include: {
-      profiles: true
+      profiles: true,
+      budgetRel: { select: { id: true } },
+      packingList: { select: { id: true } }
     }
   })
 

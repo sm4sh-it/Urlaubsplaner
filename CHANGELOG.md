@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0] - 2026-12-28
+### Added & Improved
+- **Modulare Packlisten (`/packing` & `/packing/[id]`):** 9 editierbare Standard-Module (`Basis`, `Strand`, `Wandern`, `Städtetrip`, `Camping`, `Ski`, `Wellness`, `Auto`, `Workation`) mit automatischer Vorauswahl, frei kombinierbare eigene Module im Tab *„Vorlagen & Module“* (inkl. Reset auf Werkstandard), Smart-Quantity-Berechnung aus effektiven Reisetagen und Profil-Puffern, Gruppen-Zuweisung (*„Übernehmen“* & *„Unzugewiesen“*), Gäste, Einkaufsliste (*„Noch besorgen“*), Flug-Warnungen, kompaktes Icon-System mit Kurzinfos auf Mobilgeräten, Rückreise-Reset, Duplizieren, WhatsApp-Export, Mehrseiten-Druckansicht sowie Verknüpfung zwischen Reisen, Budget und Packliste.
+- **Aktiver Reisestatus auf Reisekacheln:** Aktuell stattfindende Reisen werden auf dem Dashboard jetzt als *„Läuft gerade“* bzw. *„Heute“* farblich hervorgehoben statt während des Urlaubs bereits als vergangen angezeigt zu werden.
+- **Externe Read-Only Integration API (`GET /api/v1/summary`):** Schreibgeschützter JSON-Endpunkt für Home Assistant, Homepage-Dashboards, Smart Mirror und Widgets (`Bearer` / `X-API-Key`, optionales `API_CORS_ORIGIN`, `TZ`). Datenschutzfreundliche Standardantwort mit Urlaubsstatus, aktuellem/nächstem Trip, Resturlaub, Verfallswarnung, nächstem Feiertag und Kennzahlen pro Profil sowie optionalen Details per `?include=trips,vacations,stats,sick,costs,packing`.
+- **Design-Update, Typografie & Barrierefreiheit:** Einheitliche 5-Stufen-Radiusskala mit konzentrischen Ecken, kompakte Karten- und Sektionsflächen ohne unnötigen Backdrop-Blur, aufgeräumte Einzel-Card-Tabellen ohne Doppelkästen (Dashboard & Archiv), WCAG-AA-Kontraste für alle Kalender-Statusfarben und Texte, einheitliche Custom-Dropdowns sowie ein zentrales Bestätigungs-Modal (`ConfirmModal`) mit durchgängiger Tastatur- und `Escape`-Unterstützung. Umstellung auf eine einzige, lokal gebundelte Schriftart (`Inter`) ohne externe Font-Anfragen (DSGVO-konform & offline-fähig) mit einheitlichen Tabellenziffern.
+- **Mobile Optimierung & Menü-Feinschliff:** Optimierte mobile Button-Layouts und Touch-Flächen, dynamische Pop-up- und Menühöhen (`dvh` & Safe-Area) gegen Abschneiden in modernen Mobilbrowsern, einheitliche Link-Darstellung sowie neuer 2-Wege-Umschalter (*Hell* / *Dunkel*) im mobilen Menü.
+- **Neue Hilfeseite (`/help`):** Ersetzt das bisherige Hilfe-Pop-up durch eine eigenständige, durchsuchbare Hilfeseite für Einrichtung, Profileinstellungen, Tastaturkürzel, Packlisten-Symbole und App-Tipps.
+
+### Security & Maintenance
+- **CI/CD & Abhängigkeiten:** Neuer GitHub-Actions-Prüfworkflow (`.github/workflows/ci.yml` mit Typecheck, `test:trips`, `test:packing`, Next.js- und Docker-Build-Check) und Dependabot-Konfiguration. Sicherheits-Override `mysql2@^3.27.0` (`GHSA-f763-mv98-7rv9`) sowie Updates auf `next` `16.5.3`, `lucide-react` `1.96.0`, `zustand` `5.1.1` und `@types/react` `19.3.4`.
+- **Lizenzumstellung:** Wechsel von `PolyForm-Noncommercial-1.0.0` auf **PolyForm Shield License 1.0.0** (`PolyForm-Shield-1.0.0`, private und interne geschäftliche Nutzung erlaubt, keine Konkurrenzprodukte).
+
 ## [1.9.5] - 2026-12-13
 ### Security & Maintenance
 - **Security-Fixes (NPM & Dockerfile):** `Dockerfile` auf `node:22.24.0-alpine` aktualisiert (`CVE-2026-143941`, `CVE-2026-143942`), `prisma`, `@prisma/client` und `@prisma/adapter-libsql` auf `7.10.1` (inkl. Runner-CLI) sowie transitive Pakete `effect` (`3.22.6` per Override gegen `GHSA-7589-6fvf-x4pw`), `ws` (`8.23.1`), `mysql2` (`3.24.4`), `deepmerge-ts` (`8.0.2`), `cross-spawn` (`7.1.2`), `fast-uri` (`3.1.9`) und `source-map-js` (`1.3.0`) gepatcht.

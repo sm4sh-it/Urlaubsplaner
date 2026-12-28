@@ -12,6 +12,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Keep @libsql/client on 0.17.x until @prisma/adapter-libsql allows ^0.18.0
+      - dependency-name: "@libsql/client"
+        versions: [">= 0.18.0"]
     groups:
       npm-security-fixes:
         applies-to: security-updates

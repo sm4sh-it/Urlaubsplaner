@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useStore } from "@/store/useStore"
 import { SHORT_MONTHS, getMonthDays } from "@/lib/dateUtils"
+import { PanelRightOpen } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { EntryType, TripStatus } from "@/types"
 
@@ -108,6 +109,8 @@ export default function YearCalendar() {
 
   const holidays = useStore(state => state.holidays) || {}
   const vacations = useStore(state => state.vacations) || []
+  const isSidebarOpen = useStore(state => state.isSidebarOpen)
+  const toggleSidebar = useStore(state => state.toggleSidebar)
   const [pressedKey, setPressedKey] = React.useState<string | null>(null)
   const [isPending, startTransition] = React.useTransition()
 
@@ -337,14 +340,28 @@ export default function YearCalendar() {
 
   return (
     <div className="flex-1 flex flex-col p-2 sm:p-4 md:p-6 lg:p-8 pt-1 sm:pt-2 md:pt-4 overflow-hidden select-none">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 sm:pb-4 shrink-0">
-        <h2 className="font-bold text-slate-700 dark:text-slate-300 text-lg sm:text-xl tracking-tight">
-          Jahresübersicht {selectedYear}
-        </h2>
-        {pressedKey && VALID_KEYS[pressedKey] && (
-          <div className="text-xs bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 px-3 py-1 rounded-lg font-medium shadow-xs animate-in fade-in">
-            Aktiv: <strong className="font-bold">{TYPE_DESCRIPTIONS[VALID_KEYS[pressedKey]] || VALID_KEYS[pressedKey]}</strong> (Klicken zum Einfügen)
-          </div>
+      <div className="flex items-center justify-between gap-2 pb-2 sm:pb-4 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="font-bold text-slate-800 dark:text-slate-100 text-lg sm:text-xl tracking-tight">
+            Jahresübersicht {selectedYear}
+          </h1>
+          {pressedKey && VALID_KEYS[pressedKey] && (
+            <div className="text-xs bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 px-3 py-1 rounded-lg font-medium shadow-xs animate-in fade-in">
+              Aktiv: <strong className="font-bold">{TYPE_DESCRIPTIONS[VALID_KEYS[pressedKey]] || VALID_KEYS[pressedKey]}</strong> (Klicken zum Einfügen)
+            </div>
+          )}
+        </div>
+        {!isSidebarOpen && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="btn-glass inline-flex items-center justify-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 px-2.5 sm:px-3 py-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 cursor-pointer rounded-lg shrink-0"
+            title="Seitenleiste einblenden (Statistik & Legende)"
+            aria-label="Seitenleiste einblenden"
+          >
+            <PanelRightOpen size={15} className="text-brand-500 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Info &amp; Legende</span>
+          </button>
         )}
       </div>
       
@@ -531,7 +548,7 @@ export default function YearCalendar() {
                                   const typeClass1 = getStackedClass(parts[0])
                                   const typeClass2 = getStackedClass(parts[1])
                                   return (
-                                    <div key={profileId} className={cn("flex flex-col rounded-sm overflow-hidden border-solid shadow-sm w-full h-full", 
+                                    <div key={profileId} className={cn("flex flex-col rounded-md overflow-hidden border-solid shadow-sm w-full h-full", 
                                       isCompact ? "border-[1px] flex-1" : "border-2 shrink-0 flex-1",
                                       tripEntry ? "opacity-95" : ""
                                     )} style={{ borderColor: profile.color }}
@@ -566,7 +583,7 @@ export default function YearCalendar() {
                                   <div 
                                     key={profileId} 
                                     className={cn(
-                                      "flex items-center justify-center font-bold rounded-sm border-solid shadow-sm w-full h-full",
+                                      "flex items-center justify-center font-bold rounded-md border-solid shadow-sm w-full h-full",
                                       isCompact ? "border-[1px] text-[0px] flex-1" : "border-2 shrink-0 flex-1 text-[10px]",
                                       typeClass,
                                       tripEntry ? "opacity-95" : "",

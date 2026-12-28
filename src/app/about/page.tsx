@@ -4,7 +4,7 @@ export default function AboutPage() {
   return (
     <div className="flex-1 w-full h-full overflow-y-auto custom-scrollbar">
       <main className="max-w-[1600px] w-full mx-auto p-4 sm:p-6 md:p-8 pt-5 sm:pt-6 md:pt-8 pb-24 md:pb-28 flex flex-col gap-6">
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-3xl shadow-sm border border-slate-200 dark:border-white/10 p-6 sm:p-8 md:p-10 space-y-8">
+        <div className="bg-white dark:bg-[#0d141d]/80 rounded-3xl shadow-sm border border-slate-200 dark:border-white/10 p-6 sm:p-8 md:p-10 space-y-8">
           
           {/* Header */}
           <div className="border-b border-slate-100 dark:border-white/10 pb-6">
@@ -14,9 +14,9 @@ export default function AboutPage() {
 
           <div className="max-w-none space-y-6">
             {/* Intro */}
-            <div className="bg-slate-50/80 dark:bg-[#161f28]/65 rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 space-y-4">
+            <div className="space-y-4">
               <p className="text-base md:text-lg leading-relaxed text-slate-800 dark:text-slate-100 font-medium">
-                <strong className="text-brand-600 dark:text-brand-400">sm4sh's Urlaubsplaner</strong> wurde entwickelt, damit du deine freie Zeit optimal planen und dein Urlaubsbudget immer perfekt im Blick behalten kannst – ganz für dich allein oder gemeinsam mit deinen Liebsten.
+                <strong className="text-brand-600 dark:text-brand-400">sm4sh's Urlaubsplaner</strong> wurde entwickelt, damit du deine freie Zeit optimal planen, dein Urlaubsbudget im Blick behalten und deine Packlisten entspannt organisieren kannst – ganz für dich allein oder gemeinsam mit deinen Liebsten.
               </p>
               <p className="text-sm md:text-base leading-relaxed text-slate-600 dark:text-slate-300">
                 Statt manuellem Rechnen bietet dir die App eine klare Jahresübersicht inklusive smarter Automatisierung bei der Verwaltung deiner Urlaubstage. Damit du das Maximum aus deinen freien Tagen herausholen kannst, hast du Schulferien und gesetzliche Feiertage immer direkt auf dem Schirm. Kombiniert mit dem intuitiven, tastaturgesteuerten Interface wird die Urlaubsplanung so schnell, übersichtlich und völlig stressfrei.
@@ -32,56 +32,56 @@ export default function AboutPage() {
                 Ein Projekt wie dieses baut auf großartigen Ideen und offenen Datenquellen auf.
               </p>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-slate-50/80 dark:bg-[#161f28]/65 p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
+                <div className="bg-slate-50/80 dark:bg-[#161f28]/70 p-5 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
                   <a 
                     href="https://www.sl-urlaubsplaner.de/" 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="font-bold text-slate-800 dark:text-slate-100 text-sm mb-1 inline-flex items-center gap-1.5 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
                   >
-                    SL Urlaubsplaner <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                    SL Urlaubsplaner <ExternalLink className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   </a>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     Ein großes Dankeschön für die ursprüngliche Inspiration zu diesem Projekt.
                   </p>
                 </div>
-                <div className="bg-slate-50/80 dark:bg-[#161f28]/65 p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
+                <div className="bg-slate-50/80 dark:bg-[#161f28]/70 p-5 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
                   <a 
                     href="https://ferien-api.de/" 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="font-bold text-slate-800 dark:text-slate-100 text-sm mb-1 inline-flex items-center gap-1.5 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
                   >
-                    ferien-api.de <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                    ferien-api.de <ExternalLink className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   </a>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     Für die zuverlässigen Daten zu Schulferien in ganz Deutschland.
                   </p>
                 </div>
-                <div className="bg-slate-50/80 dark:bg-[#161f28]/65 p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
+                <div className="bg-slate-50/80 dark:bg-[#161f28]/70 p-5 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
                   <a 
                     href="https://feiertage-api.de/" 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="font-bold text-slate-800 dark:text-slate-100 text-sm mb-1 inline-flex items-center gap-1.5 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
                   >
-                    feiertage-api.de <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                    feiertage-api.de <ExternalLink className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   </a>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     Für die gesetzlichen Feiertage aller deutschen Bundesländer.
                   </p>
                 </div>
-                <div className="bg-slate-50/80 dark:bg-[#161f28]/65 p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
+                <div className="bg-slate-50/80 dark:bg-[#161f28]/70 p-5 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-brand-500/40 hover:-translate-y-0.5 hover:shadow-md hover:shadow-brand-500/5 transition-all">
                   <a 
-                    href="https://polyformproject.org/licenses/noncommercial/1.0.0/" 
+                    href="https://polyformproject.org/licenses/shield/1.0.0/" 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="font-bold text-slate-800 dark:text-slate-100 text-sm mb-1 inline-flex items-center gap-1.5 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
                   >
-                    Lizenz &amp; Nutzung <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                    Lizenz &amp; Nutzung <ExternalLink className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   </a>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    PolyForm Noncommercial 1.0.0 – Frei für Privat &amp; Self-Hosting.
+                    PolyForm Shield 1.0.0: Frei für private &amp; interne Nutzung, keine Konkurrenzprodukte.
                   </p>
                 </div>
               </div>
@@ -93,12 +93,29 @@ export default function AboutPage() {
             </h2>
 
             <div className="space-y-8">
-              {/* V 1.9.5 */}
+              {/* V 2.0.0 */}
               <div className="relative pl-7 border-l-2 border-brand-500">
                 <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-brand-500 ring-4 ring-white dark:ring-[#0d141d] shadow-sm shadow-brand-500/50" />
                 <div className="flex items-center gap-3 mb-3">
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 m-0">Version 2.0.0</h3>
+                  <span className="text-xs px-2.5 py-0.5 bg-brand-500/15 border border-brand-500/20 text-brand-700 dark:text-brand-400 rounded-md font-bold">Aktuell</span>
+                </div>
+                <ul className="list-disc list-outside ml-4 mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                  <li><strong>Modulare Packlisten (<code>/packing</code>):</strong> 9 editierbare Standard-Module und eigene Module im Tab <em>„Vorlagen &amp; Module“</em>, automatische Mengenberechnung anhand der Reisetage und Profil-Puffer, Gruppen-Zuweisung (<em>„Übernehmen“</em> &amp; <em>„Unzugewiesen“</em>), Gäste, Einkaufsliste (<em>„Noch besorgen“</em>), Flug-Warnungen, kompaktes Icon-System für Mobilgeräte, WhatsApp-Export, Druckansicht sowie direkte Verknüpfung mit Reisen und Budgets.</li>
+                  <li><strong>Aktiver Reisestatus auf dem Dashboard:</strong> Laufende Urlaube und Reisen werden auf den Reisekacheln jetzt direkt als <em>„Läuft gerade“</em> bzw. <em>„Heute“</em> hervorgehoben statt vorzeitig als vergangen zu erscheinen.</li>
+                  <li><strong>Externe Integration API (<code>GET /api/v1/summary</code>):</strong> Schreibgeschützter JSON-Endpunkt für Home Assistant, Dashboards und Widgets (<code>Bearer</code> / <code>X-API-Key</code>) mit datenschutzfreundlicher Standardantwort und optionalen Details per <code>?include=</code> inklusive Packlisten-Fortschritt.</li>
+                  <li><strong>Design-Update, Typografie &amp; Mobile-Optimierung:</strong> Aufgeräumtes Design mit einheitlicher Radiusskala, klaren Einzel-Card-Tabellen ohne Doppelkästen, WCAG-AA-Kontrasten, einheitlichen Dropdowns und zentralem Bestätigungs-Modal (<code>ConfirmModal</code>) mit Tastatur- und <code>Escape</code>-Unterstützung. Einheitliche, vollständig lokal eingebundene Schriftart (<code>Inter</code>) für Offline-Betrieb und Datenschutz sowie verbesserte mobile Bedienung mit sauber skalierten Pop-ups, optimierten Buttons und neuem Hell/Dunkel-Umschalter im mobilen Menü.</li>
+                  <li><strong>Neue Hilfeseite (<code>/help</code>):</strong> Ersetzt das bisherige Hilfe-Pop-up durch eine eigenständige, durchsuchbare Hilfeseite für Einrichtung, Profileinstellungen, Tastaturkürzel, Packlisten-Symbole und App-Tipps.</li>
+                  <li><strong>CI/CD &amp; Dependency-Updates:</strong> GitHub-Actions-Prüfworkflow (<code>.github/workflows/ci.yml</code>), Dependabot-Konfiguration, Sicherheits-Override <code>mysql2@^3.27.0</code> (<code>GHSA-f763-mv98-7rv9</code>) sowie Updates auf <code>next</code> <code>16.5.3</code>, <code>lucide-react</code> <code>1.96.0</code>, <code>zustand</code> <code>5.1.1</code> und <code>@types/react</code> <code>19.3.4</code>.</li>
+                  <li><strong>Lizenzumstellung:</strong> Wechsel auf die <strong>PolyForm Shield License 1.0.0</strong> (private und interne geschäftliche Nutzung erlaubt, keine konkurrierenden Produkte oder Dienste).</li>
+                </ul>
+              </div>
+
+              {/* V 1.9.5 */}
+              <div className="relative pl-7 border-l-2 border-slate-200 dark:border-white/10">
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
+                <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 m-0">Version 1.9.5</h3>
-                  <span className="text-xs px-2.5 py-0.5 bg-brand-500/15 border border-brand-500/20 text-brand-600 dark:text-brand-400 rounded-full font-bold">Aktuell</span>
                 </div>
                 <ul className="list-disc list-outside ml-4 mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                   <li><strong>Security-Fixes (NPM &amp; Dockerfile):</strong> Basisimage auf <code>node:22.24.0-alpine</code> aktualisiert, Prisma (<code>7.10.1</code>, inkl. Runner-CLI) sowie transitive Pakete wie <code>effect</code> (<code>3.22.6</code>), <code>ws</code> (<code>8.23.1</code>), <code>mysql2</code> (<code>3.24.4</code>), <code>deepmerge-ts</code> (<code>8.0.2</code>), <code>cross-spawn</code> (<code>7.1.2</code>) und <code>source-map-js</code> (<code>1.3.0</code>) gepatcht.</li>
@@ -286,7 +303,7 @@ export default function AboutPage() {
 
               {/* V 1.6.0 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.6.0</h3>
                 </div>
@@ -301,7 +318,7 @@ export default function AboutPage() {
 
               {/* V 1.5.2 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.5.2</h3>
                 </div>
@@ -312,7 +329,7 @@ export default function AboutPage() {
 
               {/* V 1.5.1 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.5.1</h3>
                 </div>
@@ -326,7 +343,7 @@ export default function AboutPage() {
 
               {/* V 1.5.0 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.5.0</h3>
                 </div>
@@ -340,7 +357,7 @@ export default function AboutPage() {
 
               {/* V 1.4.0 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.4.0</h3>
                 </div>
@@ -353,7 +370,7 @@ export default function AboutPage() {
 
               {/* V 1.3.0 */}
               <div className="relative pl-7 border-l-2 border-slate-200 dark:border-slate-800">
-                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d1117]" />
+                <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-slate-300 dark:bg-slate-700 ring-4 ring-white dark:ring-[#0d141d]" />
                 <div className="flex items-center gap-3 mb-3">
                   <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 m-0">Version 1.3.0</h3>
                 </div>
@@ -851,7 +868,7 @@ export default function AboutPage() {
               <div className="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600" />
               <div className="flex items-center gap-3 mb-2">
                 <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300 m-0">Version 0.2.1</h3>
-                <span className="text-xs px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded font-medium">Release</span>
+                <span className="text-xs px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-md font-medium">Release</span>
               </div>
               <ul className="list-disc list-outside ml-4 mt-2 space-y-1 text-slate-600 dark:text-slate-400">
                 <li><strong>GitHub Actions:</strong> Automatisierte CI/CD Pipeline für Docker-Image Builds über ghcr.io.</li>
@@ -880,7 +897,7 @@ export default function AboutPage() {
               <div className="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600" />
               <div className="flex items-center gap-3 mb-2">
                 <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300 m-0">Version 0.1.0</h3>
-                <span className="text-xs px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded font-medium">Initial Release</span>
+                <span className="text-xs px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-md font-medium">Initial Release</span>
               </div>
               <ul className="list-disc list-outside ml-4 mt-2 space-y-1 text-slate-600 dark:text-slate-400">
                 <li><strong>Grundgerüst:</strong> Next.js App Router Setup mit Tailwind CSS und Prisma (SQLite).</li>

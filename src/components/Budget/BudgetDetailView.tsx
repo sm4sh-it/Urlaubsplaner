@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Check,
   Download,
+  Luggage,
 } from "lucide-react"
 import { BudgetExpense, BudgetParticipant, Profile, Trip, TripBudget } from "@/types"
 import { downloadTripBudgetCsv } from "@/lib/csvExportUtils"
@@ -38,6 +39,7 @@ import ExpenseModal from "./ExpenseModal"
 import AddParticipantModal from "./AddParticipantModal"
 import CategoryModal from "./CategoryModal"
 import CreateBudgetModal from "./CreateBudgetModal"
+import ConfirmModal from "@/components/ui/ConfirmModal"
 
 interface BudgetDetailViewProps {
   budget: TripBudget
@@ -73,6 +75,8 @@ export default function BudgetDetailView({
   // Trip Sync state
   const [isSyncingTrip, setIsSyncingTrip] = useState(false)
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // Calculate Metrics
   const totalSpent = useMemo(
@@ -157,10 +161,7 @@ export default function BudgetDetailView({
   }
 
   const handleDeleteBudget = async () => {
-    if (!confirm(`Möchtest du das Reise-Budget "${budget.name}" wirklich löschen?`)) {
-      return
-    }
-
+    setIsDeleting(true)
     try {
       await deleteTripBudget(budget.id)
       useStore.getState().addToast({
@@ -176,6 +177,8 @@ export default function BudgetDetailView({
         title: "Fehler beim Löschen",
         description: err.message || "Das Reise-Budget konnte nicht gelöscht werden.",
       })
+      setIsDeleting(false)
+      setShowDeleteConfirm(false)
     }
   }
 
@@ -183,38 +186,42 @@ export default function BudgetDetailView({
     <div className="w-full max-w-[1600px] mx-auto p-4 sm:p-6 md:p-8 pt-5 sm:pt-6 md:pt-8 pb-24 md:pb-28 flex flex-col gap-6 md:gap-8 animate-in fade-in duration-300">
       {/* Back button & Title Bar */}
       <div className="flex flex-col gap-3 pb-4 border-b border-slate-200/80 dark:border-white/10">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <Link
             href="/budget"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors py-1 whitespace-nowrap self-start sm:self-auto"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Zurück zur Budget-Übersicht</span>
           </Link>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => handleExportCsv()}
-              className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200"
+              className="btn-glass flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap min-h-[44px] sm:min-h-0"
               title="Budget & Ausgaben als CSV exportieren"
             >
-              <Download className="w-3.5 h-3.5 text-brand-500" />
+              <Download className="w-3.5 h-3.5 text-brand-500 shrink-0" aria-hidden="true" />
               <span>CSV Export</span>
             </button>
             <button
+              type="button"
               onClick={() => setIsEditBudgetModalOpen(true)}
-              className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200"
+              className="btn-glass flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap min-h-[44px] sm:min-h-0"
             >
-              <Edit2 className="w-3.5 h-3.5" />
+              <Edit2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Bearbeiten</span>
             </button>
             <button
-              onClick={handleDeleteBudget}
-              className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center"
               title="Budget löschen"
+              aria-label="Budget löschen"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -227,16 +234,33 @@ export default function BudgetDetailView({
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               {budget.startDate && (
-                <span className="flex items-center gap-1 font-mono">
-                  <Calendar className="w-4 h-4 text-slate-400" />
+                <span className="flex items-center gap-1 font-mono tabular-nums">
+                  <Calendar className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   {budget.startDate} {budget.endDate ? `bis ${budget.endDate}` : ""}
                 </span>
               )}
               {budget.trip && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-medium">
-                  <Plane className="w-3.5 h-3.5 text-brand-500" />
-                  Verknüpft: {budget.trip.title}
-                </span>
+                <>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-medium">
+                    <Plane className="w-3.5 h-3.5 text-brand-500" aria-hidden="true" />
+                    Verknüpft: {budget.trip.title}
+                  </span>
+                  <Link
+                    href={
+                      budget.trip.packingList?.id
+                        ? `/packing/${budget.trip.packingList.id}`
+                        : `/packing?newForTrip=${budget.trip.id}`
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-brand-600 dark:text-brand-400 hover:bg-brand-500/10 font-semibold transition-colors"
+                  >
+                    <Luggage className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {budget.trip.packingList?.id
+                        ? "Zur Packliste"
+                        : "Packliste anlegen"}
+                    </span>
+                  </Link>
+                </>
               )}
             </div>
           </div>
@@ -246,24 +270,24 @@ export default function BudgetDetailView({
       {/* Quick KPI Header Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Expenses */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Gesamtausgaben
           </span>
           <div className="my-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(totalSpent, budget.currency)}
             </span>
           </div>
           {hasLimit ? (
             <div className="flex flex-col gap-1">
-              <div className="flex justify-between text-[11px] font-medium text-slate-400 dark:text-slate-500 font-mono">
+              <div className="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 <span>Limit: {formatCurrency(budget.totalBudget, budget.currency)}</span>
-                <span className={isOverBudget ? "text-rose-500 font-bold" : ""}>
+                <span className={isOverBudget ? "text-rose-600 dark:text-rose-400 font-bold" : ""}>
                   {Math.round((totalSpent / budget.totalBudget!) * 100)}%
                 </span>
               </div>
-              <div className="w-full h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
                     isOverBudget
@@ -277,61 +301,62 @@ export default function BudgetDetailView({
               </div>
             </div>
           ) : (
-            <span className="text-xs text-slate-400 dark:text-slate-500">Kein Limit festgelegt</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Kein Limit festgelegt</span>
           )}
         </div>
 
         {/* Daily Average */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Ø Kosten pro Tag
           </span>
           <div className="my-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(dailyAvg.avgPerDay, budget.currency)}
             </span>
           </div>
-          <span className="text-xs text-slate-400 dark:text-slate-500">
+          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             Über {dailyAvg.daysCount} Reisetag{dailyAvg.daysCount === 1 ? "" : "e"}
           </span>
         </div>
 
         {/* Per Person Average */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Ø Kosten pro Person
           </span>
           <div className="my-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(perPersonAvg, budget.currency)}
             </span>
           </div>
-          <span className="text-xs text-slate-400 dark:text-slate-500">
+          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             Aufgeteilt auf {budget.participants.length} Teilnehmer
           </span>
         </div>
 
         {/* Trip Sync or Participants Count */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Reise-Synchronisation
           </span>
           
           {budget.trip ? (
             <div className="my-1 flex flex-col gap-2">
               <button
+                type="button"
                 onClick={handleSyncTripCost}
                 disabled={isSyncingTrip}
-                className="btn-glass inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50"
+                className="btn-glass w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50"
                 title="Aktualisiert das Feld 'cost' der verknüpften Reise im Kalender"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-brand-500 ${isSyncingTrip ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-brand-500 ${isSyncingTrip ? "animate-spin" : ""}`} aria-hidden="true" />
                 <span>Kosten in Reise übernehmen</span>
               </button>
 
               {syncFeedback && (
-                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
-                  <Check className="w-3 h-3" />
+                <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-mono">
+                  <Check className="w-3 h-3" aria-hidden="true" />
                   {syncFeedback}
                 </span>
               )}
@@ -341,13 +366,13 @@ export default function BudgetDetailView({
               <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
                 Eigenständiges Budget
               </span>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 Nicht mit einer Kalender-Reise verknüpft.
               </p>
             </div>
           )}
 
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
             {budget.expenses.length} Ausgaben gebucht
           </span>
         </div>
@@ -356,6 +381,7 @@ export default function BudgetDetailView({
       {/* Tabs Navigation Bar */}
       <div className="border-b border-slate-200/80 dark:border-white/10 flex items-center gap-2 sm:gap-4 overflow-x-auto custom-scrollbar">
         <button
+          type="button"
           onClick={() => setActiveTab("expenses")}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "expenses"
@@ -363,14 +389,15 @@ export default function BudgetDetailView({
               : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
-          <Receipt className="w-4 h-4" />
+          <Receipt className="w-4 h-4" aria-hidden="true" />
           <span>Ausgaben</span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+          <span className="px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
             {budget.expenses.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("analytics")}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "analytics"
@@ -378,11 +405,12 @@ export default function BudgetDetailView({
               : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
-          <PieChart className="w-4 h-4" />
+          <PieChart className="w-4 h-4" aria-hidden="true" />
           <span>Kategorien &amp; Analytics</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("settlement")}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "settlement"
@@ -390,11 +418,12 @@ export default function BudgetDetailView({
               : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
-          <Scale className="w-4 h-4" />
+          <Scale className="w-4 h-4" aria-hidden="true" />
           <span>Abrechnung &amp; Salden</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("participants")}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "participants"
@@ -402,9 +431,9 @@ export default function BudgetDetailView({
               : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-4 h-4" aria-hidden="true" />
           <span>Teilnehmer</span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+          <span className="px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
             {budget.participants.length}
           </span>
         </button>
@@ -519,6 +548,16 @@ export default function BudgetDetailView({
         trips={allTrips}
         selectedYear={new Date().getFullYear()}
         budgetToEdit={budget}
+      />
+
+      <ConfirmModal
+        isOpen={showDeleteConfirm}
+        title="Reise-Budget löschen?"
+        description={`Möchtest du das Reise-Budget "${budget.name}" wirklich unwiderruflich löschen?`}
+        confirmLabel="Löschen"
+        isPending={isDeleting}
+        onConfirm={handleDeleteBudget}
+        onClose={() => setShowDeleteConfirm(false)}
       />
     </div>
   )

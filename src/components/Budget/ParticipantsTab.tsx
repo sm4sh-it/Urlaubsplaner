@@ -6,6 +6,8 @@ import { BudgetExpense, BudgetParticipant } from "@/types"
 import { formatCurrency, calculateParticipantBalances } from "@/lib/budgetUtils"
 import { deleteBudgetParticipant } from "@/app/actions/budgetActions"
 import { useRouter } from "next/navigation"
+import Avatar from "@/components/ui/Avatar"
+import ConfirmModal from "@/components/ui/ConfirmModal"
 import { useStore } from "@/store/useStore"
 
 interface ParticipantsTabProps {
@@ -25,14 +27,14 @@ export default function ParticipantsTab({
 }: ParticipantsTabProps) {
   const router = useRouter()
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string; msg: string } | null>(null)
 
   const balances = useMemo(
     () => calculateParticipantBalances(participants, expenses),
     [participants, expenses]
   )
 
-  const handleDelete = async (participantId: string, name: string) => {
-    // Check if participant has expenses or splits
+  const requestDelete = (participantId: string, name: string) => {
     const hasPaid = expenses.some((e) => e.payerId === participantId)
     const hasSplits = expenses.some((e) =>
       e.splits?.some((s) => s.participantId === participantId)
@@ -43,7 +45,12 @@ export default function ParticipantsTab({
       confirmMsg = `Achtung: "${name}" ist bereits an erfassten Ausgaben beteiligt. Wenn du die Person entfernst, werden auch deren Ausgaben und Anteile gelöscht. Fortfahren?`
     }
 
-    if (!confirm(confirmMsg)) return
+    setConfirmDelete({ id: participantId, name, msg: confirmMsg })
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!confirmDelete) return
+    const { id: participantId, name } = confirmDelete
 
     setDeletingId(participantId)
     try {
@@ -53,6 +60,7 @@ export default function ParticipantsTab({
         title: "Teilnehmer entfernt",
         description: `"${name}" wurde aus dem Budget entfernt.`,
       })
+      setConfirmDelete(null)
       router.refresh()
     } catch (err: any) {
       console.error("Fehler beim Löschen des Teilnehmers:", err)
@@ -69,7 +77,7 @@ export default function ParticipantsTab({
   return (
     <div className="flex flex-col gap-6">
       {/* Header Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs">
         <div>
           <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
             Reiseteilnehmer ({participants.length})
@@ -80,16 +88,17 @@ export default function ParticipantsTab({
         </div>
 
         <button
+          type="button"
           onClick={onOpenAddParticipant}
-          className="btn-glass inline-flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-700 dark:text-slate-200 shrink-0"
+          className="btn-glass w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg font-semibold text-xs sm:text-sm text-slate-700 dark:text-slate-200 shrink-0 min-h-[44px] sm:min-h-0"
         >
-          <UserPlus className="w-4 h-4 text-brand-500 shrink-0" />
+          <UserPlus className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
           <span>Teilnehmer hinzufügen</span>
         </button>
       </div>
 
       {/* Participants Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {balances.map((b) => {
           const isGuest = !b.participant.profileId
           const expensesCount = expenses.filter((e) => e.payerId === b.participant.id).length
@@ -97,17 +106,12 @@ export default function ParticipantsTab({
           return (
             <div
               key={b.participant.id}
-              className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-xs flex flex-col justify-between gap-4"
+              className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between gap-4"
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-bold text-white shadow-xs shrink-0"
-                    style={{ backgroundColor: b.participant.color || "#3b82f6" }}
-                  >
-                    {b.participant.name.charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar name={b.participant.name} color={b.participant.color || "#3b82f6"} size="lg" />
 
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2">
@@ -115,12 +119,12 @@ export default function ParticipantsTab({
                         {b.participant.name}
                       </span>
                       {isGuest && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                           Gast
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
                       {expensesCount} Beleg{expensesCount === 1 ? "" : "e"} bezahlt
                     </span>
                   </div>
@@ -129,27 +133,29 @@ export default function ParticipantsTab({
                 {/* Delete button */}
                 {participants.length > 1 && (
                   <button
-                    onClick={() => handleDelete(b.participant.id, b.participant.name)}
+                    type="button"
+                    onClick={() => requestDelete(b.participant.id, b.participant.name)}
                     disabled={deletingId === b.participant.id}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center disabled:opacity-50"
                     title="Teilnehmer entfernen"
+                    aria-label={`${b.participant.name} entfernen`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
-              {/* Financial Box */}
-              <div className="grid grid-cols-2 gap-2 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#070c12]/60 border border-slate-200/80 dark:border-white/10 text-xs">
+              {/* Financial Row (Haarlinie statt Innen-Box) */}
+              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 dark:border-white/10 text-xs">
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">Ausgelegt</span>
-                  <span className="font-bold font-mono text-slate-800 dark:text-slate-100 text-sm">
+                  <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">Ausgelegt</span>
+                  <span className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 text-sm">
                     {formatCurrency(b.totalPaid, currency)}
                   </span>
                 </div>
                 <div className="flex flex-col text-right">
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">Eigenanteil</span>
-                  <span className="font-bold font-mono text-slate-800 dark:text-slate-100 text-sm">
+                  <span className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">Eigenanteil</span>
+                  <span className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 text-sm">
                     {formatCurrency(b.totalShare, currency)}
                   </span>
                 </div>
@@ -158,6 +164,16 @@ export default function ParticipantsTab({
           )
         })}
       </div>
+
+      <ConfirmModal
+        isOpen={!!confirmDelete}
+        title="Teilnehmer entfernen?"
+        description={confirmDelete?.msg ?? ""}
+        confirmLabel="Entfernen"
+        isPending={!!deletingId}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setConfirmDelete(null)}
+      />
     </div>
   )
 }

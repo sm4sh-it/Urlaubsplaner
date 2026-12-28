@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { useStore } from "@/store/useStore"
-import { PanelRightOpen } from "lucide-react"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -18,7 +17,6 @@ export default function DashboardLayout({
   sidebar: React.ReactNode
 }) {
   const isSidebarOpen = useStore(state => state.isSidebarOpen)
-  const toggleSidebar = useStore(state => state.toggleSidebar)
 
   React.useEffect(() => {
     const handleResize = () => {
@@ -40,19 +38,6 @@ export default function DashboardLayout({
         isSidebarOpen ? "mr-2 md:mr-4" : "mr-0"
       )}>
         {calendar}
-
-        {/* Sleek Floating Open Button aligned with header line */}
-        {!isSidebarOpen && (
-          <button
-            onClick={toggleSidebar}
-            className="absolute top-1.5 sm:top-2 md:top-3 right-2 sm:right-4 md:right-6 z-30 btn-glass inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-md py-1 px-2.5 sm:py-1.5 sm:px-3 hover:scale-105 active:scale-95 transition-all cursor-pointer rounded-xl"
-            title="Seitenleiste einblenden (Statistik & Legende)"
-            aria-label="Seitenleiste einblenden"
-          >
-            <PanelRightOpen size={15} className="text-brand-500 shrink-0" />
-            <span className="hidden sm:inline">Info &amp; Legende</span>
-          </button>
-        )}
       </div>
       
       {/* Sidebar Container */}

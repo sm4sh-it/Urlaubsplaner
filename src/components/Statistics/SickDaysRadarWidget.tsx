@@ -41,7 +41,7 @@ export default function SickDaysRadarWidget() {
   const maxCount = Math.max(...data.map(d => d.count), 5) // at least 5 for scale
 
   return (
-    <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-sm flex flex-col h-full w-full min-h-[350px]">
+    <div className="bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-sm flex flex-col h-full w-full min-h-[350px]">
       <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Krankheitstage nach Wochentag</h3>
       <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">Gibt es in {selectedYear} einen Wochentag, an dem du öfter krank bist?</p>
       
@@ -60,7 +60,7 @@ export default function SickDaysRadarWidget() {
                     <p className="font-medium text-slate-500 dark:text-slate-400">{item.subject}</p>
                     <p className="font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-3">
                       <span>Krankheitstage:</span>
-                      <span className="text-rose-600 dark:text-rose-400 font-mono font-bold">{item.count}</span>
+                      <span className="text-rose-700 dark:text-rose-400 font-mono tabular-nums font-bold">{item.count}</span>
                     </p>
                   </div>
                 )

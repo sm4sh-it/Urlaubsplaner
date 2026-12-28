@@ -2,7 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+  --font-mono--font-feature-settings: "tnum";
+}
+
 @theme {
+  --breakpoint-xs: 410px;
   --breakpoint-sm: 720px;
   --breakpoint-md: 1200px;
   --breakpoint-lg: 1320px;
@@ -58,45 +65,47 @@
     --surface-bright: #f4f4f5;   /* zinc-100 */
     
     --brand: #0077ad;
+    --brand-focus: #0077ad;
     --brand-glow: rgba(0, 119, 173, 0.10);
-    --muted: #71717a;            /* zinc-500 */
-    --border: #d4d4d8;           /* zinc-300 */
+    --muted: #64748b;            /* slate-500 (AA on white/well) */
+    --border: #e2e8f0;           /* slate-200 */
     --border-subtle: #e4e4e7;    /* zinc-200 */
     --feiertag-bg: rgba(239, 68, 68, 0.08);
     --blocked: #a1a1aa;          /* zinc-400 */
     
-    /* Lightmode Status Colors (WCAG compliant) */
+    /* Lightmode Status Colors (8/8 WCAG AA with per-tile text color) */
     --c-vacation: #10b981;
     --c-sick: #dc2626;
-    --c-overtime: #8b5cf6;
+    --c-overtime: #7c3aed;
     --c-auszeit: #0d9488;
     --c-mobile: #3b82f6;
-    --c-bildungsurlaub: #0284c7;
+    --c-bildungsurlaub: #0369a1;
     --c-dienstreise: #64748b;
-    --c-special: #00c5d4; /* Türkis / Aquamarin (#00c5d4 im Light-Mode für strahlenden Kontrast zu Bildungsurlaub) */
+    --c-special: #00c5d4; /* Türkis / Aquamarin */
     --c-ferien: #ff9f43;
     --c-idea: #eab308;
     --c-idea-text: #854d0e;
     --radius: 12px;
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .dark {
     --brand: #0088c2;
+    --brand-focus: #38bdf8;
     --brand-glow: rgba(0, 136, 194, 0.15);
     --bg: #050a0f;
-    --surface: rgba(22, 31, 40, 0.65);
+    --surface: rgba(22, 31, 40, 0.70);
     --surface-hover: rgba(30, 42, 54, 0.85);
     --surface-bright: rgba(50, 70, 92, 0.95);
     --fg: #e6edf3;
-    --muted: #8b949e;
-    --border: rgba(255, 255, 255, 0.08);
+    --muted: #94a3b8;
+    --border: rgba(255, 255, 255, 0.10);
     --border-subtle: rgba(255, 255, 255, 0.08);
     --feiertag-bg: rgba(255, 123, 114, 0.12);
     --blocked: #374151;
 
-    /* Darkmode Status Colors */
+    /* Darkmode Status Colors (8/8 WCAG AA with per-tile text color) */
     --c-vacation: #059669;
-    --c-sick: #ef4444; /* Clean vibrant red instead of murky brick-red #b0413e */
+    --c-sick: #ef4444;
     --c-overtime: #7c3aed;
     --c-auszeit: #0f766e;
     --c-mobile: #2563eb;
@@ -106,6 +115,26 @@
     --c-ferien: #ff9f43;
     --c-idea: #facc15;
     --c-idea-text: #fde047;
+  }
+
+  :where(button:not(:disabled), a[href], summary, select:not(:disabled), label[for], [role="button"]) {
+    cursor: pointer;
+  }
+  :where(button:disabled, select:disabled, input:disabled) {
+    cursor: not-allowed;
+  }
+  :where(button, a[href], summary, select, input, textarea, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--brand-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -177,44 +206,57 @@ body {
 
 
 
-/* Status Classes */
-:root {
-  --status-text: #334155; /* slate-700 */
+/* Status Classes (Per-tile WCAG AA text colors in both modes) */
+.status-u   { background: var(--color-vacation) !important; color: #0f172a !important; }
+.status-k   { background: var(--color-sick) !important; color: #ffffff !important; }
+.status-ue  { background: var(--color-overtime) !important; color: #ffffff !important; }
+.status-b   { background: var(--color-bildungsurlaub) !important; color: #ffffff !important; }
+.status-d   { background: var(--color-dienstreise) !important; color: #ffffff !important; }
+.status-s   { background: var(--color-special) !important; color: #0f172a !important; }
+.status-a   { background: var(--color-auszeit) !important; color: #0f172a !important; }
+.status-m   { background: var(--color-mobile) !important; color: #0f172a !important; }
+
+.dark .status-u   { color: #0f172a !important; }
+.dark .status-k   { color: #0f172a !important; }
+.dark .status-ue  { color: #ffffff !important; }
+.dark .status-b   { color: #ffffff !important; }
+.dark .status-d   { color: #ffffff !important; }
+.dark .status-s   { color: #0f172a !important; }
+.dark .status-a   { color: #ffffff !important; }
+.dark .status-m   { color: #ffffff !important; }
+
+/* Half-day diagonal tiles with contrast halo across 50/50 split */
+.status-u-2  { background: linear-gradient(135deg, var(--color-vacation) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+.status-k-2  { background: linear-gradient(135deg, var(--color-sick) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+.status-ue-2 { background: linear-gradient(135deg, var(--color-overtime) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+.status-s-2  { background: linear-gradient(135deg, var(--color-special) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+.status-a-2  { background: linear-gradient(135deg, var(--color-auszeit) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+.status-m-2  { background: linear-gradient(135deg, var(--color-mobile) 50%, var(--surface) 50%) !important; color: #0f172a !important; text-shadow: 0 0 3px rgba(255, 255, 255, 0.9); }
+
+.dark .status-u-2,
+.dark .status-k-2,
+.dark .status-ue-2,
+.dark .status-s-2,
+.dark .status-a-2,
+.dark .status-m-2 {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
-.dark {
-  --status-text: #cbd5e1; /* slate-300 */
+
+.trip-feierabend {
+  background: color-mix(in srgb, var(--color-vacation) 30%, transparent) !important;
+  color: transparent !important;
 }
 
-.status-u   { background: var(--color-vacation) !important; color: var(--status-text) !important; }
-.status-u-2 { background: linear-gradient(135deg, var(--color-vacation) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-
-.status-k   { background: var(--color-sick) !important; color: var(--status-text) !important; }
-.status-k-2 { background: linear-gradient(135deg, var(--color-sick) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-
-.status-ue   { background: var(--color-overtime) !important; color: var(--status-text) !important; }
-.status-ue-2 { background: linear-gradient(135deg, var(--color-overtime) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-
-.status-b   { background: var(--color-bildungsurlaub) !important; color: var(--status-text) !important; }
-.status-d   { background: var(--color-dienstreise) !important; color: var(--status-text) !important; }
-.status-s   { background: var(--color-special) !important; color: var(--status-text) !important; }
-.status-s-2 { background: linear-gradient(135deg, var(--color-special) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-.status-a   { background: var(--color-auszeit) !important; color: var(--status-text) !important; }
-.status-a-2 { background: linear-gradient(135deg, var(--color-auszeit) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-.status-m   { background: var(--color-mobile) !important; color: var(--status-text) !important; }
-.status-m-2 { background: linear-gradient(135deg, var(--color-mobile) 50%, var(--surface) 50%) !important; color: var(--status-text) !important; }
-.trip-feierabend { 
-  background: color-mix(in srgb, var(--color-vacation) 30%, transparent) !important; 
-  color: transparent !important; 
+/* Idee: Ruhiges, klares Sonnengelb mit solidem Profilrahmen */
+.trip-idea {
+  background: color-mix(in srgb, #eab308 45%, transparent) !important;
+  color: #0f172a !important;
 }
-
-/* Idee: Ruhiges, klares Sonnengelb (Glass) mit solidem Profilrahmen */
-.trip-idea { 
-  background: color-mix(in srgb, #eab308 45%, transparent) !important; 
-  color: var(--status-text) !important; 
-}
-.trip-idea-2 { 
-  background: linear-gradient(135deg, color-mix(in srgb, #eab308 45%, transparent) 50%, var(--surface) 50%) !important; 
-  color: var(--status-text) !important; 
+.trip-idea-2 {
+  background: linear-gradient(135deg, color-mix(in srgb, #eab308 45%, transparent) 50%, var(--surface) 50%) !important;
+  color: #0f172a !important;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
 }
 .dark .trip-idea {
   background: color-mix(in srgb, #facc15 35%, transparent) !important;
@@ -224,17 +266,18 @@ body {
 .dark .trip-idea-2 {
   background: linear-gradient(135deg, color-mix(in srgb, #facc15 35%, transparent) 50%, var(--surface) 50%) !important;
   color: #ffffff !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-/* In Planung: Ruhiges, warmes Bernstein-Orange (Glass, abgestimmt auf Reisekarten #ff9f43) */
-.trip-planning { 
-  background: color-mix(in srgb, #f97316 45%, transparent) !important; 
-  color: var(--status-text) !important; 
+/* In Planung: Ruhiges, warmes Bernstein-Orange */
+.trip-planning {
+  background: color-mix(in srgb, #f97316 45%, transparent) !important;
+  color: #0f172a !important;
 }
-.trip-planning-2 { 
-  background: linear-gradient(135deg, color-mix(in srgb, #f97316 45%, transparent) 50%, var(--surface) 50%) !important; 
-  color: var(--status-text) !important; 
+.trip-planning-2 {
+  background: linear-gradient(135deg, color-mix(in srgb, #f97316 45%, transparent) 50%, var(--surface) 50%) !important;
+  color: #0f172a !important;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
 }
 .dark .trip-planning {
   background: color-mix(in srgb, #ff9f43 55%, transparent) !important;
@@ -244,7 +287,7 @@ body {
 .dark .trip-planning-2 {
   background: linear-gradient(135deg, color-mix(in srgb, #ff9f43 55%, transparent) 50%, var(--surface) 50%) !important;
   color: #ffffff !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .status-x   { 
@@ -268,19 +311,6 @@ body {
   ) !important;
 }
 
-/* Trip Status Classes */
-.text-status-confirmed { color: var(--color-status-confirmed); }
-.bg-status-confirmed\/5 { background-color: color-mix(in srgb, var(--color-status-confirmed) 5%, transparent); }
-.border-status-confirmed\/20 { border-color: color-mix(in srgb, var(--color-status-confirmed) 20%, transparent); }
-
-.text-status-planning { color: var(--color-status-planning); }
-.bg-status-planning\/5 { background-color: color-mix(in srgb, var(--color-status-planning) 5%, transparent); }
-.border-status-planning\/20 { border-color: color-mix(in srgb, var(--color-status-planning) 20%, transparent); }
-
-.text-status-request { color: var(--color-status-request); }
-.bg-status-request\/5 { background-color: color-mix(in srgb, var(--color-status-request) 5%, transparent); }
-.border-status-request\/20 { border-color: color-mix(in srgb, var(--color-status-request) 20%, transparent); }
-
 /* Vacation Grid */
 .vacation-grid {
   display: grid;
@@ -288,148 +318,87 @@ body {
   gap: 24px;
 }
 
-/* Card System from Design Preview */
+/* Card System (Ebene 2, 12px, ohne backdrop-blur) */
 .card-interactive {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 24px;
-  backdrop-filter: blur(8px);
+  padding: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
 
 .card-interactive:hover {
   background: var(--surface-hover);
-  border-color: rgba(0, 136, 194, 0.6) !important;
+  border-color: rgba(0, 136, 194, 0.55) !important;
   transform: translateY(-2px);
   box-shadow: 0 8px 20px -4px var(--brand-glow), 0 2px 4px -2px var(--brand-glow);
 }
 
-.card-static {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
+@layer components {
+  /* Standard Action Button (8px, ohne backdrop-blur) */
+  .btn-glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+  }
 
-/* Glassmorphism Action Button from Design Preview */
-.btn-glass {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 16px;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-  cursor: pointer;
-}
+  .btn-glass:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: rgba(0, 136, 194, 0.6);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--brand-glow);
+  }
 
-.btn-glass:hover {
-  background: var(--surface-hover);
-  border-color: rgba(0, 136, 194, 0.65) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 14px var(--brand-glow);
-}
+  @media (max-width: 719px) {
+    .btn-glass {
+      min-height: 44px;
+    }
+  }
 
-/* Vacation Tile / Card */
-.vacation-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
-  border-radius: var(--radius);
-  padding: 28px;
-  backdrop-filter: blur(8px);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  position: relative;
-  transition: var(--transition);
-  cursor: pointer;
-}
+  /* Modal / Form Primary Submit Button (Tinted Primary, WCAG AA) */
+  .btn-primary-tinted {
+    background: #e5f3fa;
+    border: 1px solid rgba(0, 119, 173, 0.35);
+    color: #006594;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+  }
+  .btn-primary-tinted:hover:not(:disabled) {
+    background: #d2ebf7;
+    border-color: rgba(0, 119, 173, 0.55);
+  }
+  .dark .btn-primary-tinted {
+    background: rgba(0, 136, 194, 0.16);
+    border-color: rgba(56, 189, 248, 0.38);
+    color: #7dd3fc;
+  }
+  .dark .btn-primary-tinted:hover:not(:disabled) {
+    background: rgba(0, 136, 194, 0.26);
+    border-color: rgba(56, 189, 248, 0.55);
+  }
 
-.vacation-card:hover {
-  background: var(--surface-hover);
-  transform: translateY(-2px);
-  border-color: rgba(0, 119, 173, 0.4);
-  box-shadow: 0 8px 25px var(--brand-glow);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.countdown-badge {
-  background: rgba(0, 136, 194, 0.1);
-  border: 1px solid rgba(0, 136, 194, 0.2);
-  color: var(--brand);
-  padding: 4px 10px;
-  border-radius: 100px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.status-badge {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 4px 10px;
-  border-radius: 100px;
-  font-weight: 600;
-  background: rgba(255,255,255,0.04);
-}
-
-.status-badge.confirmed { color: #1b8a5a; border: 1px solid rgba(27, 138, 90, 0.2); background: rgba(27, 138, 90, 0.05); }
-.status-badge.planning { color: #ff9f43; border: 1px solid rgba(255, 159, 67, 0.2); background: rgba(255, 159, 67, 0.05); }
-.status-badge.request { color: #eab308; border: 1px solid rgba(234, 179, 8, 0.2); background: rgba(234, 179, 8, 0.05); }
-
-.card-title-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.card-title-group h3 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 4px;
-  letter-spacing: -0.01em;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-title-group .date-range {
-  font-size: 13px;
-  color: var(--muted);
-  display: block;
-}
-
-.card-meta-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.meta-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
+  /* Modal Backdrop mit sicherem Abstand zu Browser-Leisten, Notches & Gestenleisten */
+  .modal-backdrop {
+    padding:
+      max(0.75rem, env(safe-area-inset-top, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px))
+      max(0.75rem, env(safe-area-inset-bottom, 0px))
+      max(0.75rem, env(safe-area-inset-left, 0px));
+  }
+  @media (min-width: 720px) {
+    .modal-backdrop {
+      padding: 1rem;
+    }
+  }
 }
 
 /* 
@@ -459,16 +428,6 @@ body {
 .dark .sick-3 { background-color: #d12e2a; }
 .dark .sick-4 { background-color: #f85149; }
 
-.meta-value {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
 /* Kalender-Picker Icon Styling */
 input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
@@ -497,7 +456,7 @@ kbd.keycap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-app), ui-sans-serif, system-ui, sans-serif;
   font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
@@ -515,6 +474,46 @@ kbd.keycap {
   color: #e2e8f0;
   border: 1px solid #334155;
   box-shadow: 0 2px 0 0 #0f172a;
+}
+
+/* Druckansicht (Packlisten) */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  main,
+  .print-scroll-reset {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  .print-card {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
+  }
+
+  .print-row {
+    break-inside: avoid;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
 }
 
 

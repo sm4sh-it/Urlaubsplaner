@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState } from "react"
-import { X, UserPlus, Users, Check } from "lucide-react"
+import React, { useState, useEffect, useId } from "react"
+import { X, UserPlus, Check } from "lucide-react"
 import { Profile, BudgetParticipant } from "@/types"
 import { addBudgetParticipant } from "@/app/actions/budgetActions"
 import { useRouter } from "next/navigation"
@@ -23,6 +23,7 @@ export default function AddParticipantModal({
   allProfiles,
 }: AddParticipantModalProps) {
   const router = useRouter()
+  const titleId = useId()
   const realProfiles = allProfiles.filter((p) => p.id !== "ALLE_FERIEN")
 
   const [mode, setMode] = useState<"profile" | "guest">("profile")
@@ -139,41 +140,65 @@ export default function AddParticipantModal({
     }
   }
 
+  useEffect(() => {
+    if (!isOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown, true)
+    return () => window.removeEventListener("keydown", onKeyDown, true)
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-white dark:bg-[#0d141d] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
+      <div
+        className="relative w-full max-w-md bg-white dark:bg-[#0d141d] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[90dvh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10">
-          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-white/10 shrink-0">
+          <h2 id={titleId} className="text-base font-bold text-slate-800 dark:text-slate-100">
             Teilnehmer hinzufügen
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Dialog schließen"
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-4 sm:p-6 flex flex-col gap-4">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-400 text-xs font-medium">
               {error}
             </div>
           )}
 
           {/* Mode Switcher */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-semibold">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setMode("profile")}
               className={`py-2 rounded-lg transition-all cursor-pointer ${
                 mode === "profile"
                   ? "bg-white dark:bg-[#161f28] text-slate-800 dark:text-slate-100 shadow-xs"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               Aus Profilen wählen
@@ -184,7 +209,7 @@ export default function AddParticipantModal({
               className={`py-2 rounded-lg transition-all cursor-pointer ${
                 mode === "guest"
                   ? "bg-white dark:bg-[#161f28] text-slate-800 dark:text-slate-100 shadow-xs"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               Externer Gast
@@ -209,7 +234,7 @@ export default function AddParticipantModal({
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProfileId(p.id)}
-                        className={`flex items-center justify-between p-3 rounded-xl border text-sm font-medium transition-all cursor-pointer ${
+                        className={`flex items-center justify-between p-3 rounded-lg border text-sm font-medium transition-all cursor-pointer ${
                           isSelected
                             ? "bg-brand-50 dark:bg-brand-500/15 border-brand-500/50 text-slate-800 dark:text-slate-100 ring-1 ring-brand-500/30"
                             : "bg-slate-50/80 dark:bg-[#070c12]/60 border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300"
@@ -222,7 +247,7 @@ export default function AddParticipantModal({
                           />
                           <span>{p.name}</span>
                         </div>
-                        {isSelected && <Check className="w-4 h-4 text-brand-500" />}
+                        {isSelected && <Check className="w-4 h-4 text-brand-600 dark:text-brand-400" aria-hidden="true" />}
                       </button>
                     )
                   })}
@@ -241,7 +266,7 @@ export default function AddParticipantModal({
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="z. B. Julia, Lukas, Oma..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-[#070c12]/60 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-[#070c12]/60 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                 />
               </div>
 
@@ -255,6 +280,8 @@ export default function AddParticipantModal({
                       key={c}
                       type="button"
                       onClick={() => setGuestColor(c)}
+                      aria-label={`Farbe ${c}`}
+                      aria-pressed={guestColor === c}
                       className={`w-7 h-7 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
                         guestColor === c ? "scale-115 ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-slate-900" : ""
                       }`}
@@ -265,22 +292,23 @@ export default function AddParticipantModal({
               </div>
             </div>
           )}
+          </div>
 
-          {/* Footer Actions (Pop-up 2nd Level - Schlichter Button Standard) */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-white/10">
+          {/* Footer Actions */}
+          <div className="p-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-black/20 flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl font-medium transition-colors cursor-pointer text-sm"
+              className="px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg font-medium transition-colors cursor-pointer text-sm whitespace-nowrap"
             >
               Abbrechen
             </button>
             <button
               type="submit"
               disabled={isSubmitting || (mode === "profile" && !selectedProfileId)}
-              className="px-6 py-2 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-xl font-semibold flex items-center gap-2 transition-colors cursor-pointer text-sm disabled:opacity-50"
+              className="px-4 sm:px-5 py-2 min-h-[40px] sm:min-h-0 btn-primary-tinted font-semibold flex items-center gap-2 text-sm disabled:opacity-50"
             >
-              <UserPlus className="w-4 h-4 text-brand-500" />
+              <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{isSubmitting ? "Wird hinzugefügt..." : "Hinzufügen"}</span>
             </button>
           </div>

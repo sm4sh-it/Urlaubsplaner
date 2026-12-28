@@ -10,8 +10,10 @@ import {
   buildUniqueProfileSlugs,
   filterProfiles,
   getTodayInTimeZone,
+  type PackingSummary,
   type SchoolVacationItem,
 } from "@/lib/apiSummary"
+import { calculatePackingStats } from "@/lib/packingUtils"
 import type { CalendarEntry, EntryType, Profile, Trip } from "@/types"
 
 export const dynamic = "force-dynamic"
@@ -238,6 +240,40 @@ export async function GET(request: Request) {
       await Promise.all(tasks)
     }
 
+    const packingByTripId: Record<string, PackingSummary> = {}
+    if (include.has("packing")) {
+      const packingLists = await prisma.tripPackingList.findMany({
+        where: { tripId: { not: null } },
+        select: {
+          id: true,
+          title: true,
+          tripId: true,
+          items: {
+            select: {
+              isPacked: true,
+              needsPurchase: true,
+              isShared: true,
+              assigneeId: true,
+            },
+          },
+        },
+      })
+
+      for (const pl of packingLists) {
+        if (!pl.tripId) continue
+        const s = calculatePackingStats(pl.items)
+        packingByTripId[pl.tripId] = {
+          id: pl.id,
+          title: pl.title,
+          total_items: s.total,
+          packed_items: s.packed,
+          percent: s.percent,
+          needs_purchase: s.needsPurchase,
+          unassigned_shared: s.unassignedShared,
+        }
+      }
+    }
+
     const summary = buildApiSummary({
       profiles: selectedProfiles,
       slugMap,
@@ -250,6 +286,7 @@ export async function GET(request: Request) {
       trips,
       holidaysByState,
       schoolVacationsByState,
+      packingByTripId,
       options: {
         tripStatuses,
         tripTypes,

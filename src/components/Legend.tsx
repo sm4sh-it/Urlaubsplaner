@@ -119,7 +119,7 @@ export default function Legend() {
       </div>
 
       {/* Info Card */}
-      <div className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 p-3 rounded-xl bg-slate-50/80 dark:bg-[#070c12]/60 border border-slate-200/80 dark:border-white/10">
+      <div className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 p-3 rounded-xl bg-slate-50/90 dark:bg-[#070c12]/70 border border-slate-200/80 dark:border-white/10">
         <p><strong className="text-slate-700 dark:text-slate-200">Eintragen:</strong> Taste gedrückt halten (z. B. <Kbd>U</Kbd>) und auf den Tag klicken. Für halbe Tage zusätzlich <Kbd>Shift</Kbd> halten.</p>
         <p className="mt-2"><strong className="text-slate-700 dark:text-slate-200">Löschen:</strong> Tag einfach ohne gedrückte Taste anklicken.</p>
       </div>

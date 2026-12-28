@@ -287,42 +287,39 @@ export default function YearlyContributionGraph() {
       {/* Header (Clean ohne Icon, ohne Kasten) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-white/10">
         <div>
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <span>Jahres-Aktivitätsübersicht</span>
-            <span className="text-xs px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 font-mono font-bold">
-              {selectedYear}
-            </span>
-          </h3>
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            Jahres-Aktivitätsübersicht
+          </h2>
         </div>
 
         {/* Schnelllegende */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--color-vacation)' }} />
+            <span className="w-2.5 h-2.5 rounded-md" style={{ backgroundColor: 'var(--color-vacation)' }} />
             <span>Urlaub (Gebucht)</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm trip-planning" />
+            <span className="w-2.5 h-2.5 rounded-md trip-planning" />
             <span>In Planung</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm trip-idea" />
+            <span className="w-2.5 h-2.5 rounded-md trip-idea" />
             <span>Idee</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm trip-feierabend border border-slate-300 dark:border-slate-700" />
+            <span className="w-2.5 h-2.5 rounded-md trip-feierabend border border-slate-300 dark:border-slate-700" />
             <span>Feierabend</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--color-mobile)' }} />
+            <span className="w-2.5 h-2.5 rounded-md" style={{ backgroundColor: 'var(--color-mobile)' }} />
             <span>Mobiles Arbeiten</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--color-sick)' }} />
+            <span className="w-2.5 h-2.5 rounded-md" style={{ backgroundColor: 'var(--color-sick)' }} />
             <span>Krank</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--color-special)' }} />
+            <span className="w-2.5 h-2.5 rounded-md" style={{ backgroundColor: 'var(--color-special)' }} />
             <span>Sonder</span>
           </div>
         </div>
@@ -335,7 +332,7 @@ export default function YearlyContributionGraph() {
           <div className="flex flex-col select-none mr-2 sm:mr-3 shrink-0">
             {/* Header spacer to match month labels row */}
             <div className="h-5 mb-2" />
-            <div className="flex-1 grid grid-rows-7 gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono font-bold text-slate-400 dark:text-slate-500">
+            <div className="flex-1 grid grid-rows-7 gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono font-bold text-slate-600 dark:text-slate-400">
               <span className="flex items-center justify-end">Mo</span>
               <span className="flex items-center justify-end invisible">Di</span>
               <span className="flex items-center justify-end">Mi</span>
@@ -350,7 +347,7 @@ export default function YearlyContributionGraph() {
           <div className="flex-1 flex flex-col min-w-0">
             {/* Months Row */}
             <div
-              className="grid gap-1 sm:gap-1.5 h-5 mb-2 text-[10px] sm:text-xs font-mono font-bold text-slate-400 dark:text-slate-500 select-none"
+              className="grid gap-1 sm:gap-1.5 h-5 mb-2 text-[10px] sm:text-xs font-mono font-bold text-slate-600 dark:text-slate-400 select-none"
               style={{
                 gridTemplateColumns: `repeat(${weeksCount}, minmax(0, 1fr))`,
               }}
@@ -379,7 +376,7 @@ export default function YearlyContributionGraph() {
                 <div
                   key={day.date}
                   title={`${day.date}${day.labelText ? ` (${day.labelText})` : ""}`}
-                  className={`aspect-square w-full rounded-[4px] sm:rounded-[6px] ${getDayClass(day)} transition-all duration-150 hover:ring-2 hover:ring-brand-500 hover:scale-130 hover:z-30 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.22)] dark:shadow-none`}
+                  className={`aspect-square w-full rounded-md ${getDayClass(day)} transition-all duration-150 hover:ring-2 hover:ring-brand-500 hover:scale-130 hover:z-30 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.22)] dark:shadow-none`}
                   style={getDayStyle(day)}
                 />
               ))}

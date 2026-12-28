@@ -81,12 +81,12 @@ export default function VacationBurnDownWidget() {
   }, [selectedYear, entries, trips, holidays, activeProfile, overrides])
 
   return (
-    <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-sm flex flex-col h-full w-full min-h-[350px]">
+    <div className="bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-sm flex flex-col h-full w-full min-h-[350px]">
       <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Urlaubs-Guthaben Verlauf</h3>
       <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">Wie schnell verbrauchst du deinen Urlaub im Jahr {selectedYear}?</p>
       
       {data.length === 0 ? (
-        <div className="text-slate-400 dark:text-slate-500 text-sm my-auto text-center flex-1 flex items-center justify-center">Kein aktives Profil gewählt.</div>
+        <div className="text-slate-500 dark:text-slate-400 text-sm my-auto text-center flex-1 flex items-center justify-center">Kein aktives Profil gewählt.</div>
       ) : (
         <div className="flex-1 w-full min-h-[250px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -109,7 +109,7 @@ export default function VacationBurnDownWidget() {
                       <p className="font-medium text-slate-500 dark:text-slate-400">{label}</p>
                       <p className="font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-3">
                         <span>Resturlaub:</span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">{payload[0]?.value} Tage</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-mono tabular-nums font-bold">{payload[0]?.value} Tage</span>
                       </p>
                     </div>
                   )

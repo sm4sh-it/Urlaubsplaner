@@ -17,11 +17,14 @@ model Profile {
   stateCode                String
   startYear                Int      @default(2026)
   workingDays              String   @default("1,2,3,4,5")
+  packingLaundryBuffer     Int      @default(2)
+  packingShirtBuffer       Int      @default(2)
   
   entries                  Entry[]
   overrides                ProfileYearOverride[]
   trips                    Trip[]   @relation("ProfileTrips")
   budgetParticipants       BudgetParticipant[]
+  packingParticipants      PackingParticipant[]
   
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
@@ -56,7 +59,8 @@ model Trip {
   endDayType           String?   @default("FULL") // "FULL" | "NONE" | "HALF"
   secondaryType        String?   // "M" | "Ü" | null
   
-  budgetRel            TripBudget? @relation("TripToBudget")
+  budgetRel            TripBudget?      @relation("TripToBudget")
+  packingList          TripPackingList? @relation("TripToPackingList")
   
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -178,4 +182,110 @@ model ExpenseSplit {
   participant   BudgetParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
   
   amount        Float             // Exakter Anteil dieser Person
+}
+
+model TripPackingList {
+  id           String               @id @default(cuid())
+  tripId       String?              @unique
+  trip         Trip?                @relation("TripToPackingList", fields: [tripId], references: [id], onDelete: SetNull)
+
+  title        String
+  startDate    String?              // YYYY-MM-DD (für eigenständige Listen ohne Trip)
+  endDate      String?              // YYYY-MM-DD
+  travelType   String?
+  transport    String?              // Kommagetrennt wie Trip.transport (z. B. "Flugzeug, Mietwagen")
+
+  participants PackingParticipant[]
+  categories   PackingCategory[]
+  items        PackingItem[]
+
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+model PackingParticipant {
+  id            String          @id @default(cuid())
+  packingListId String
+  packingList   TripPackingList @relation(fields: [packingListId], references: [id], onDelete: Cascade)
+
+  profileId     String?         // null bei externen Gästen
+  profile       Profile?        @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  name          String
+  color         String?
+
+  assignedItems PackingItem[]
+}
+
+model PackingCategory {
+  id            String          @id @default(cuid())
+  packingListId String
+  packingList   TripPackingList @relation(fields: [packingListId], references: [id], onDelete: Cascade)
+
+  name          String
+  icon          String?
+  color         String?
+  order         Int             @default(0)
+
+  items         PackingItem[]
+}
+
+model PackingItem {
+  id            String              @id @default(cuid())
+  packingListId String
+  packingList   TripPackingList     @relation(fields: [packingListId], references: [id], onDelete: Cascade)
+
+  categoryId    String
+  category      PackingCategory     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  title         String
+  amount        Int                 @default(1)
+  unit          String?
+  order         Int                 @default(0)
+
+  // 3-Stufen-Status: isPacked = true setzt needsPurchase automatisch auf false
+  isPacked      Boolean             @default(false)
+  needsPurchase Boolean             @default(false)
+
+  // Zuweisung & Kollaboration
+  isShared      Boolean             @default(false)
+  assigneeId    String?
+  assignee      PackingParticipant? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  luggageType   String?             // "HAND_LUGGAGE" | "CHECKED_LUGGAGE" | "ON_BODY"
+  notes         String?
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+}
+
+model PackingTemplate {
+  id          String                @id @default(cuid())
+  systemKey   String?               // z. B. "basis", "strand" bei angepassten System-Modulen
+  name        String
+  travelType  String?
+  description String?
+  icon        String?
+
+  items       PackingTemplateItem[]
+
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([systemKey])
+}
+
+model PackingTemplateItem {
+  id           String          @id @default(cuid())
+  templateId   String
+  template     PackingTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  category     String
+  title        String
+  amount       Int             @default(1)
+  unit         String?
+  order        Int             @default(0)
+  isShared     Boolean         @default(false)
+  luggageType  String?
+  quantityRule String          @default("FIXED") // "FIXED" | "LAUNDRY" | "SHIRT"
 }

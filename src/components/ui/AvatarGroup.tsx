@@ -36,7 +36,7 @@ export default function AvatarGroup({
   max = 3,
   size = "md",
   className = "",
-  ringClassName = "ring-2 ring-white dark:ring-[#070c12]",
+  ringClassName = "ring-2 ring-white dark:ring-[#161f28]",
 }: AvatarGroupProps) {
   // Always filter out ALLE_FERIEN from avatar display per guidelines
   const validProfiles = profiles.filter((p) => p.id !== "ALLE_FERIEN" && p.name !== "ALLE_FERIEN")

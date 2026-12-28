@@ -27,10 +27,10 @@ export function DonutChart({ title, segments, emptyText = "Keine Daten vorhanden
   const isEmpty = segments.length === 0 || totalPercent === 0
 
   return (
-    <div className={cn("bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-sm flex flex-col h-full justify-between", className)}>
+    <div className={cn("bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-xs flex flex-col h-full justify-between", className)}>
       <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{title}</h3>
       {isEmpty ? (
-        <div className="text-slate-500 text-sm my-auto text-center">{emptyText}</div>
+        <div className="text-slate-500 dark:text-slate-400 text-sm my-auto text-center">{emptyText}</div>
       ) : (
         <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 my-auto w-full min-w-0">
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 transition-transform duration-300 ease-out hover:scale-105">
@@ -73,7 +73,7 @@ export function DonutChart({ title, segments, emptyText = "Keine Daten vorhanden
                     <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
                     <span className="text-slate-700 dark:text-slate-300 truncate" title={seg.type}>{seg.type}</span>
                   </div>
-                  <span className="font-bold text-slate-700 dark:text-slate-200 shrink-0 ml-1">{Math.round(seg.percent)}%</span>
+                  <span className="font-mono tabular-nums font-bold text-slate-700 dark:text-slate-200 shrink-0 ml-1">{Math.round(seg.percent)}%</span>
                 </div>
               )
             ))}
@@ -173,10 +173,10 @@ export function DualDonutChart({
   }
 
   return (
-    <div className={cn("bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 flex flex-col shadow-sm h-full min-h-[220px] justify-between", className)}>
+    <div className={cn("bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-5 sm:p-6 flex flex-col shadow-xs h-full min-h-[220px] justify-between", className)}>
       <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{title}</h3>
       {isEmpty ? (
-        <div className="text-slate-500 text-sm my-auto text-center">{emptyText}</div>
+        <div className="text-slate-500 dark:text-slate-400 text-sm my-auto text-center">{emptyText}</div>
       ) : (
         <div className="flex items-center justify-between gap-2 sm:gap-4 my-auto w-full min-w-0">
           {/* Left Donut (Year) */}
@@ -190,7 +190,7 @@ export function DualDonutChart({
             {items.map((item) => (
               <div key={item.type} className="flex items-center justify-between text-xs sm:text-sm gap-1 min-w-0">
                 {/* Year % (left) */}
-                <span className="font-bold text-slate-700 dark:text-slate-200 shrink-0 text-right min-w-[32px]">
+                <span className="font-mono tabular-nums font-bold text-slate-700 dark:text-slate-200 shrink-0 text-right min-w-[34px]">
                   {item.yearPercent > 0 ? `${Math.round(item.yearPercent)}%` : '0%'}
                 </span>
 
@@ -201,7 +201,7 @@ export function DualDonutChart({
                 </div>
 
                 {/* All-Time % (right) */}
-                <span className="font-bold text-slate-700 dark:text-slate-200 shrink-0 text-left min-w-[32px]">
+                <span className="font-mono tabular-nums font-bold text-slate-700 dark:text-slate-200 shrink-0 text-left min-w-[34px]">
                   {item.allTimePercent > 0 ? `${Math.round(item.allTimePercent)}%` : '0%'}
                 </span>
               </div>

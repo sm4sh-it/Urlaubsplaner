@@ -6,7 +6,7 @@ import { calculateHolidayEfficiency } from "@/lib/statisticsUtils"
 export const DEFAULT_TIME_ZONE = "Europe/Berlin"
 export const DEFAULT_TRIP_STATUSES = ["Gebucht", "In Planung"] as const
 export const DEFAULT_TRIP_TYPES = ["Urlaub"] as const
-export const VALID_INCLUDE_TOKENS = ["trips", "vacations", "stats", "sick", "costs"] as const
+export const VALID_INCLUDE_TOKENS = ["trips", "vacations", "stats", "sick", "costs", "packing"] as const
 
 const LEAVE_ACCOUNTING_STATUSES = ["In Planung", "Gebucht", "Abgeschlossen"]
 const BRIDGE_DAY_TRIP_TYPES = [
@@ -59,6 +59,16 @@ export interface SchoolVacationSummary {
   state_code: string
 }
 
+export interface PackingSummary {
+  id: string
+  title: string
+  total_items: number
+  packed_items: number
+  percent: number
+  needs_purchase: number
+  unassigned_shared: number
+}
+
 export interface TripSummaryItem {
   id: string
   title: string
@@ -73,6 +83,7 @@ export interface TripSummaryItem {
   is_active: boolean
   budget?: number | null
   cost?: number | null
+  packing?: PackingSummary | null
 }
 
 export interface ProfileSummary {
@@ -96,6 +107,7 @@ export interface ProfileSummary {
   next_trip_location: string | null
   next_trip_budget?: number | null
   next_trip_cost?: number | null
+  next_trip_packing?: PackingSummary | null
   leave_total: number
   leave_effective_total: number
   leave_taken: number
@@ -145,6 +157,7 @@ export interface ApiSummaryResponse {
   next_trip_profiles: string[]
   next_trip_budget?: number | null
   next_trip_cost?: number | null
+  next_trip_packing?: PackingSummary | null
   leave_total: number
   leave_effective_total: number
   leave_taken: number
@@ -517,6 +530,7 @@ export interface CalculateProfileSummaryParams {
   trips: Trip[]
   holidays: Record<string, string>
   schoolVacations: SchoolVacationItem[]
+  packingByTripId?: Record<string, PackingSummary>
   options: SummaryOptions
 }
 
@@ -531,6 +545,7 @@ export function calculateProfileSummary({
   trips,
   holidays,
   schoolVacations,
+  packingByTripId = {},
   options,
 }: CalculateProfileSummaryParams): ProfileSummary {
   const yearStr = String(year)
@@ -707,6 +722,10 @@ export function calculateProfileSummary({
     summary.next_trip_cost = nextTrip?.cost ?? null
   }
 
+  if (options.include.has("packing")) {
+    summary.next_trip_packing = nextTrip ? (packingByTripId[nextTrip.id] ?? null) : null
+  }
+
   if (options.include.has("sick")) {
     let sickDays = 0
     for (const entry of entries) {
@@ -748,6 +767,7 @@ export interface BuildApiSummaryParams {
   trips: Trip[]
   holidaysByState: Record<string, Record<string, string>>
   schoolVacationsByState?: Record<string, SchoolVacationItem[]>
+  packingByTripId?: Record<string, PackingSummary>
   options: SummaryOptions
 }
 
@@ -764,6 +784,7 @@ export function buildApiSummary({
   trips,
   holidaysByState,
   schoolVacationsByState = {},
+  packingByTripId = {},
   options,
 }: BuildApiSummaryParams): ApiSummaryResponse {
   const realProfiles = profiles.filter(p => p.id !== "ALLE_FERIEN")
@@ -790,6 +811,7 @@ export function buildApiSummary({
       trips,
       holidays,
       schoolVacations,
+      packingByTripId,
       options,
     })
 
@@ -907,8 +929,13 @@ export function buildApiSummary({
     response.next_trip_cost = nextTrip?.cost ?? null
   }
 
+  if (options.include.has("packing")) {
+    response.next_trip_packing = nextTrip ? (packingByTripId[nextTrip.id] ?? null) : null
+  }
+
   if (options.include.has("trips")) {
     const includeCosts = options.include.has("costs")
+    const includePacking = options.include.has("packing")
     response.upcoming_trips = matchingTrips
       .filter(t => t.startDate >= today)
       .slice(0, options.limit)
@@ -929,6 +956,9 @@ export function buildApiSummary({
         if (includeCosts) {
           item.budget = t.budget ?? null
           item.cost = t.cost ?? null
+        }
+        if (includePacking) {
+          item.packing = packingByTripId[t.id] ?? null
         }
         return item
       })

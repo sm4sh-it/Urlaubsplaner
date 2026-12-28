@@ -9,7 +9,7 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 export function Skeleton({ className = "", ...props }: SkeletonProps) {
   return (
     <div
-      className={`animate-pulse bg-slate-200/80 dark:bg-slate-800/80 rounded-xl ${className}`}
+      className={`animate-pulse bg-slate-200/80 dark:bg-slate-800/80 rounded-lg ${className}`}
       {...props}
     />
   )
@@ -20,12 +20,12 @@ export function Skeleton({ className = "", ...props }: SkeletonProps) {
  */
 export function TripCardSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#161f28]/65 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-5 animate-pulse min-w-0">
+    <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between gap-5 animate-pulse min-w-0">
       <div className="flex flex-col gap-4">
         {/* Header Badges */}
         <div className="flex items-center justify-between">
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="h-5 w-16 rounded-full" />
+          <Skeleton className="h-5 w-20 rounded-md" />
+          <Skeleton className="h-5 w-16 rounded-md" />
         </div>
 
         {/* Title & Date */}
@@ -68,7 +68,7 @@ export function TripCardSkeleton() {
  */
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="w-full bg-white dark:bg-[#0d141d]/75 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm overflow-hidden animate-pulse">
+    <div className="w-full bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-6 shadow-xs overflow-hidden animate-pulse">
       {/* Header Row */}
       <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 gap-4">
         <Skeleton className="h-4 w-32" />
@@ -100,7 +100,7 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
  */
 export function WidgetSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#161f28]/65 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex flex-col gap-4 animate-pulse min-h-[220px]">
+    <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 sm:p-6 shadow-xs flex flex-col gap-4 animate-pulse min-h-[220px]">
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-28" />
         <Skeleton className="w-6 h-6 rounded-lg" />

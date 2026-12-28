@@ -1,7 +1,7 @@
 {
   "name": "urlaubsplaner",
-  "version": "1.9.5",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "version": "2.0.0",
+  "license": "PolyForm-Shield-1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:trips": "tsx scripts/test_trip_calculations.ts",
+    "test:packing": "tsx scripts/test_packing_utils.ts",
     "seed": "tsx scripts/seed_demo_data.ts",
     "screenshots": "tsx scripts/take_screenshots.ts"
   },

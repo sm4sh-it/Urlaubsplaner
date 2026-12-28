@@ -46,6 +46,9 @@ jobs:
       - name: Run trip calculation tests
         run: npm run test:trips
 
+      - name: Run packing utility tests
+        run: npm run test:packing
+
       - name: Run Next.js production build
         run: npm run build
 

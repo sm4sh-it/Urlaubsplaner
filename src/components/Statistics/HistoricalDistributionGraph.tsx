@@ -122,8 +122,8 @@ export default function HistoricalDistributionGraph() {
 
   if (!activeProfile) {
     return (
-      <div className="bg-slate-900 rounded-xl p-6 flex flex-col min-h-[400px]">
-        <div className="text-slate-400">Bitte wähle ein Profil aus.</div>
+      <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-6 flex flex-col min-h-[400px]">
+        <div className="text-slate-500 dark:text-slate-400">Bitte wähle ein Profil aus.</div>
       </div>
     )
   }
@@ -142,28 +142,30 @@ export default function HistoricalDistributionGraph() {
   }
 
   return (
-    <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/10 p-4 sm:p-5 flex flex-col shadow-sm justify-start w-full h-full">
+    <div className="bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-4 sm:p-5 flex flex-col shadow-sm justify-start w-full h-full">
       <div className="flex flex-col items-center gap-3 mb-4">
-        <div className="flex bg-slate-100 dark:bg-[#070c12]/60 rounded-full p-1 border border-slate-200/80 dark:border-white/10">
+        <div className="flex bg-slate-100 dark:bg-white/10 rounded-xl p-1 gap-1">
           <button
+            type="button"
             onClick={() => setViewMode('Urlaub')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
               viewMode === 'Urlaub' 
                 ? 'bg-[#238636] text-white shadow-sm' 
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                : 'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/10'
             }`}
           >
-            <Parasol className="w-4 h-4" /> Urlaub
+            <Parasol className="w-4 h-4" aria-hidden="true" /> Urlaub
           </button>
           <button
+            type="button"
             onClick={() => setViewMode('Krankheit')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
               viewMode === 'Krankheit' 
                 ? 'bg-[#da3633] text-white shadow-sm' 
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                : 'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/10'
             }`}
           >
-            <Bandage className="w-4 h-4" /> Krankheit
+            <Bandage className="w-4 h-4" aria-hidden="true" /> Krankheit
           </button>
         </div>
         
@@ -176,7 +178,7 @@ export default function HistoricalDistributionGraph() {
         <div className="w-fit">
           <div className="flex gap-1.5 mb-1.5 justify-center">
             {SHORT_MONTHS.map((m, i) => (
-              <div key={i} className="text-[10px] text-slate-500 font-medium uppercase text-center w-4 sm:w-4.5">
+              <div key={i} className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase text-center w-4 sm:w-4.5">
                 {m}
               </div>
             ))}
@@ -189,7 +191,7 @@ export default function HistoricalDistributionGraph() {
                   const day = dIdx + 1
                   const maxDays = daysInMonth[mIdx]
                   if (day > maxDays) {
-                    return <div key={dIdx} className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-sm invisible" />
+                    return <div key={dIdx} className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-md invisible" />
                   }
                   
                   const mmdd = `${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -198,7 +200,7 @@ export default function HistoricalDistributionGraph() {
                   return (
                     <div 
                       key={dIdx} 
-                      className={`w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-sm transition-colors duration-300 ${getLevelClass(level)}`} 
+                      className={`w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-md transition-colors duration-300 ${getLevelClass(level)}`} 
                       title={`${day}. ${SHORT_MONTHS[mIdx]}: ${levels.has(mmdd) ? levels.get(mmdd) : 0} Einträge (Level ${level})`}
                     />
                   )
@@ -209,14 +211,14 @@ export default function HistoricalDistributionGraph() {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+      <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
         <span>Selten</span>
         <div className="flex gap-1 mx-1">
-          <div className="w-3.5 h-3.5 rounded-sm bg-slate-100 dark:bg-[#2d333b]" />
-          <div className={`w-3.5 h-3.5 rounded-sm ${viewMode === 'Urlaub' ? 'vacation-1' : 'sick-1'}`} />
-          <div className={`w-3.5 h-3.5 rounded-sm ${viewMode === 'Urlaub' ? 'vacation-2' : 'sick-2'}`} />
-          <div className={`w-3.5 h-3.5 rounded-sm ${viewMode === 'Urlaub' ? 'vacation-3' : 'sick-3'}`} />
-          <div className={`w-3.5 h-3.5 rounded-sm ${viewMode === 'Urlaub' ? 'vacation-4' : 'sick-4'}`} />
+          <div className="w-3.5 h-3.5 rounded-md bg-slate-100 dark:bg-[#2d333b]" />
+          <div className={`w-3.5 h-3.5 rounded-md ${viewMode === 'Urlaub' ? 'vacation-1' : 'sick-1'}`} />
+          <div className={`w-3.5 h-3.5 rounded-md ${viewMode === 'Urlaub' ? 'vacation-2' : 'sick-2'}`} />
+          <div className={`w-3.5 h-3.5 rounded-md ${viewMode === 'Urlaub' ? 'vacation-3' : 'sick-3'}`} />
+          <div className={`w-3.5 h-3.5 rounded-md ${viewMode === 'Urlaub' ? 'vacation-4' : 'sick-4'}`} />
         </div>
         <span>Häufig</span>
       </div>

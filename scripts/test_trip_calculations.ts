@@ -7,6 +7,7 @@ import {
   formatTripLocation,
   slugifyProfileName,
 } from '../src/lib/apiSummary';
+import { getTripTimeState } from '../src/lib/dateUtils';
 import type { Trip, Profile, CalendarEntry } from '../src/types';
 
 function assert(condition: boolean, message: string) {
@@ -390,4 +391,52 @@ assert(summaryIncluded.by_profile.juergen_mueller.bridge_days_used === 1, `Expec
 assert((summaryIncluded.by_profile.juergen_mueller.work_days_possible ?? 0) > 200, 'Expected work_days_possible > 200');
 assert((summaryIncluded.by_profile.juergen_mueller.work_days_net ?? 0) < (summaryIncluded.by_profile.juergen_mueller.work_days_possible ?? 0), 'Expected work_days_net < work_days_possible');
 
-console.log('\n🎉 ALL 14 TRIP & API SUMMARY TESTS PASSED PERFECTLY! 🎉\n');
+console.log('\n--- TEST 15: Optional include=packing in API Summary ---');
+assert(summaryPrivacy.next_trip_packing === undefined, 'next_trip_packing must be omitted by default');
+const summaryPacking = buildApiSummary({
+  profiles: [umlautProfile],
+  year: 2026,
+  today: '2026-07-05',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [],
+  trips: [activeTripNow, futureTripLater],
+  holidaysByState: { NW: {} },
+  packingByTripId: {
+    [futureTripLater.id]: {
+      id: 'pack-1',
+      title: 'Packliste Herbsturlaub',
+      total_items: 20,
+      packed_items: 15,
+      percent: 75,
+      needs_purchase: 2,
+      unassigned_shared: 1,
+    },
+  },
+  options: baseSummaryOptions(['trips', 'packing']),
+});
+assert(summaryPacking.next_trip_packing?.id === 'pack-1', 'Expected next_trip_packing id pack-1');
+assert(summaryPacking.next_trip_packing?.percent === 75, `Expected 75%, got ${summaryPacking.next_trip_packing?.percent}`);
+assert(summaryPacking.by_profile.juergen_mueller.next_trip_packing?.unassigned_shared === 1, 'Expected profile next_trip_packing.unassigned_shared === 1');
+assert(summaryPacking.upcoming_trips?.[0]?.packing?.packed_items === 15, 'Expected upcoming_trips[0].packing.packed_items === 15');
+
+console.log('\n--- TEST 16: getTripTimeState (active / upcoming / past) ---');
+const tsStart = getTripTimeState('2026-07-01', '2026-07-10', '2026-07-01');
+assert(tsStart.state === 'active' && tsStart.label === 'Läuft gerade', `Expected active/Läuft gerade on start day, got ${JSON.stringify(tsStart)}`);
+const tsMid = getTripTimeState('2026-07-01', '2026-07-10', '2026-07-05');
+assert(tsMid.state === 'active' && tsMid.label === 'Läuft gerade', `Expected active/Läuft gerade mid-trip, got ${JSON.stringify(tsMid)}`);
+const tsEnd = getTripTimeState('2026-07-01', '2026-07-10', '2026-07-10');
+assert(tsEnd.state === 'active' && tsEnd.label === 'Läuft gerade', `Expected active/Läuft gerade on end day, got ${JSON.stringify(tsEnd)}`);
+const tsSingle = getTripTimeState('2026-07-05', '2026-07-05', '2026-07-05');
+assert(tsSingle.state === 'active' && tsSingle.label === 'Heute', `Expected active/Heute for single-day trip, got ${JSON.stringify(tsSingle)}`);
+const tsTomorrow = getTripTimeState('2026-07-06', '2026-07-10', '2026-07-05');
+assert(tsTomorrow.state === 'upcoming' && tsTomorrow.label === 'Morgen', `Expected upcoming/Morgen, got ${JSON.stringify(tsTomorrow)}`);
+const ts5Days = getTripTimeState('2026-07-10', '2026-07-15', '2026-07-05');
+assert(ts5Days.state === 'upcoming' && ts5Days.label === 'In 5 Tagen', `Expected upcoming/In 5 Tagen, got ${JSON.stringify(ts5Days)}`);
+const ts2Months = getTripTimeState('2026-09-05', '2026-09-12', '2026-07-05');
+assert(ts2Months.state === 'upcoming' && ts2Months.label === 'In 2 Monaten', `Expected upcoming/In 2 Monaten, got ${JSON.stringify(ts2Months)}`);
+const tsPast = getTripTimeState('2026-06-01', '2026-06-10', '2026-07-05');
+assert(tsPast.state === 'past' && tsPast.label === 'Vergangen', `Expected past/Vergangen, got ${JSON.stringify(tsPast)}`);
+
+console.log('\n🎉 ALL 16 TRIP & API SUMMARY TESTS PASSED PERFECTLY! 🎉\n');

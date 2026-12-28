@@ -182,7 +182,7 @@ export default function Statistics() {
     return (
       <div className="flex flex-col gap-2">
         <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Statistik</h3>
-        <p className="text-xs text-slate-400 dark:text-slate-500">Bitte wähle ein aktives Profil aus.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Bitte wähle ein aktives Profil aus.</p>
       </div>
     )
   }
@@ -195,7 +195,7 @@ export default function Statistics() {
         <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
           Statistik ({activeProfile.name})
         </h3>
-        <p className="text-xs text-slate-400 dark:text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Profil ist für das Jahr {selectedYear} nicht aktiv (Startjahr: {activeProfile.startYear}).
         </p>
       </div>
@@ -215,7 +215,7 @@ export default function Statistics() {
             {activeProfile.name}
           </span>
         </div>
-        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+        <span className="text-xs font-mono tabular-nums font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
           {selectedYear}
         </span>
       </div>
@@ -239,29 +239,29 @@ export default function Statistics() {
       <div className="bg-slate-50/80 dark:bg-[#070c12]/60 rounded-xl p-3 border border-slate-200/80 dark:border-white/10 space-y-2 text-xs">
         <div className="flex justify-between items-center text-slate-500 dark:text-slate-400">
           <span>Anspruch:</span>
-          <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{verfuegbar} Tage</span>
+          <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">{verfuegbar} Tage</span>
         </div>
         
         <div className="flex justify-between items-center text-slate-500 dark:text-slate-400">
           <span>Genommen:</span>
-          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{totalUrlaub} Tage</span>
+          <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">{totalUrlaub} Tage</span>
         </div>
         
         <div className="flex justify-between items-center font-semibold border-t border-slate-200/80 dark:border-white/10 pt-2 text-slate-700 dark:text-slate-200 text-sm">
           <span>Resturlaub gesamt:</span>
-          <span className="font-mono font-bold text-brand-600 dark:text-brand-400">{restUrlaubAktuell} Tage</span>
+          <span className="font-mono tabular-nums font-bold text-brand-600 dark:text-brand-400">{restUrlaubAktuell} Tage</span>
         </div>
         
         {ungenutzterResturlaub > 0 && (
           <>
-            <div className="flex justify-between items-center text-amber-600 dark:text-amber-400 pt-1 text-[11px]">
+            <div className="flex justify-between items-center text-amber-700 dark:text-amber-400 pt-1 text-[11px]">
               <span>Davon verfallen am Stichtag:</span>
-              <span className="font-mono font-bold">-{ungenutzterResturlaub} Tage</span>
+              <span className="font-mono tabular-nums font-bold">-{ungenutzterResturlaub} Tage</span>
             </div>
             
-            <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 pt-1 border-t border-slate-200/80 dark:border-white/10 text-[11px] font-semibold">
+            <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400 pt-1 border-t border-slate-200/80 dark:border-white/10 text-[11px] font-semibold">
               <span>Übertrag ins nächste Jahr:</span>
-              <span className="font-mono font-bold">{Math.max(0, restUrlaubAktuell - ungenutzterResturlaub)} Tage</span>
+              <span className="font-mono tabular-nums font-bold">{Math.max(0, restUrlaubAktuell - ungenutzterResturlaub)} Tage</span>
             </div>
           </>
         )}
@@ -274,7 +274,7 @@ export default function Statistics() {
             <span className="w-2 h-2 rounded-full bg-rose-500" />
             Krankheitstage:
           </span>
-          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">{totalKrank} Tage</span>
+          <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">{totalKrank} Tage</span>
         </div>
         
         <div className="flex justify-between items-center text-slate-500 dark:text-slate-400">
@@ -282,7 +282,7 @@ export default function Statistics() {
             <span className="w-2 h-2 rounded-full bg-blue-500" />
             Mobiles Arbeiten:
           </span>
-          <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{totalMobile} Tage</span>
+          <span className="font-mono tabular-nums font-semibold text-blue-600 dark:text-blue-400">{totalMobile} Tage</span>
         </div>
       </div>
 
@@ -292,13 +292,13 @@ export default function Statistics() {
           <h3 className="font-semibold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Pro Monat
           </h3>
-          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
             {monthsWithData.length} {monthsWithData.length === 1 ? "Monat" : "Monate"}
           </span>
         </div>
 
         {monthsWithData.length === 0 ? (
-          <div className="text-xs text-slate-400 dark:text-slate-500 italic py-1.5">
+          <div className="text-xs text-slate-500 dark:text-slate-400 italic py-1.5">
             Keine Abwesenheiten in {selectedYear} erfasst.
           </div>
         ) : (
@@ -306,19 +306,19 @@ export default function Statistics() {
             {monthsWithData.map(({ month, stats }) => (
               <div key={month} className="flex justify-between items-center py-1.5 px-1 hover:bg-slate-50 dark:hover:bg-white/[0.02] rounded-md transition-colors">
                 <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{month}</span>
-                <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold">
+                <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums font-bold">
                   {stats.urlaub > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                       {stats.urlaub} U
                     </span>
                   )}
                   {stats.krank > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                    <span className="px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
                       {stats.krank} K
                     </span>
                   )}
                   {stats.mobile > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <span className="px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
                       {stats.mobile} M
                     </span>
                   )}

@@ -13,16 +13,16 @@ export default function RootLoading() {
         </div>
 
         {/* Contribution Graph Skeleton */}
-        <div className="w-full bg-white dark:bg-[#0d141d]/75 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm">
+        <div className="w-full bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 sm:p-6 shadow-xs">
           <Skeleton className="h-5 w-40 mb-4" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-lg" />
         </div>
 
         {/* Trips Grid Skeleton */}
         <div className="flex flex-col gap-5">
           <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-white/10">
             <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-9 w-32 rounded-xl" />
+            <Skeleton className="h-9 w-32 rounded-lg" />
           </div>
 
           <div className="vacation-grid">

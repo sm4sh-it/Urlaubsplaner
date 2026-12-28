@@ -1,12 +1,19 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
 import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import { ThemeProvider } from "@/components/ThemeProvider"
 import ToastContainer from "@/components/ui/ToastContainer"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
+// Zentrale App-Schrift (100 % lokal & offline). Zum Wechseln nur Datei + src-Pfad tauschen.
+const appFont = localFont({
+  src: "./fonts/InterVariable.woff2",
+  variable: "--font-app",
+  display: "swap",
+  weight: "100 900",
+  style: "normal",
+})
 
 export const metadata: Metadata = {
   title: "sm4sh's Urlaubsplaner",
@@ -32,8 +39,8 @@ export default function RootLayout({
 }>) {
   return (
     // suppressHydrationWarning is needed for next-themes
-    <html lang="de-DE" suppressHydrationWarning className="h-screen h-[100dvh] overflow-hidden">
-      <body suppressHydrationWarning className={`${inter.variable} font-sans flex flex-col h-full h-[100dvh] transition-colors`}>
+    <html lang="de-DE" suppressHydrationWarning className={`${appFont.variable} h-screen h-[100dvh] overflow-hidden`}>
+      <body suppressHydrationWarning className="font-sans antialiased flex flex-col h-full h-[100dvh] transition-colors">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <Navbar />
           <main className="flex-1 overflow-hidden flex flex-col min-h-0">

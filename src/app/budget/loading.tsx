@@ -8,11 +8,11 @@ export default function BudgetLoading() {
         {/* Header Skeleton */}
         <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-white/10">
           <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-10 w-36 rounded-xl" />
+          <Skeleton className="h-10 w-36 rounded-lg" />
         </div>
 
         {/* Budget Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <TripCardSkeleton />
           <TripCardSkeleton />
           <TripCardSkeleton />

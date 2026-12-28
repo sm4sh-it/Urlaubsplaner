@@ -17,7 +17,11 @@ export default async function ArchivePage() {
   await archivePassedTrips()
 
   const tripsRaw = await prisma.trip.findMany({
-    include: { profiles: true },
+    include: {
+      profiles: true,
+      budgetRel: { select: { id: true } },
+      packingList: { select: { id: true } }
+    },
     orderBy: { startDate: 'desc' }
   })
 

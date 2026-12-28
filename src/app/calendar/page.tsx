@@ -30,7 +30,11 @@ export default async function Home() {
   const entriesRaw = await prisma.entry.findMany()
   const overrides = await prisma.profileYearOverride.findMany()
   const tripsRaw = await prisma.trip.findMany({
-    include: { profiles: true }
+    include: {
+      profiles: true,
+      budgetRel: { select: { id: true } },
+      packingList: { select: { id: true } }
+    }
   })
 
   // Ensure entries cast to CalendarEntry to match types

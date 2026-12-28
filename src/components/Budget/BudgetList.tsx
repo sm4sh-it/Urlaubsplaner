@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  ChevronDown,
 } from "lucide-react"
 import { Profile, Trip, TripBudget } from "@/types"
 import { formatCurrency, calculateTotalExpenses } from "@/lib/budgetUtils"
@@ -27,6 +28,7 @@ import { deleteTripBudget } from "@/app/actions/budgetActions"
 import CreateBudgetModal from "./CreateBudgetModal"
 import AvatarGroup from "@/components/ui/AvatarGroup"
 import EmptyState from "@/components/ui/EmptyState"
+import ConfirmModal from "@/components/ui/ConfirmModal"
 import { useStore } from "@/store/useStore"
 
 interface BudgetListProps {
@@ -34,6 +36,7 @@ interface BudgetListProps {
   trips: Trip[]
   profiles: Profile[]
   initialYear: number
+  initialNewForTripId?: string
 }
 
 export default function BudgetList({
@@ -41,13 +44,33 @@ export default function BudgetList({
   trips,
   profiles,
   initialYear,
+  initialNewForTripId,
 }: BudgetListProps) {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState("")
   const [yearFilter, setYearFilter] = useState<string>("all")
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [budgetToEdit, setBudgetToEdit] = useState<TripBudget | null>(null)
+  const [preselectedTripId, setPreselectedTripId] = useState<string | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmDeleteBudget, setConfirmDeleteBudget] = useState<{ id: string; name: string } | null>(null)
+
+  const handledInitialTripRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (
+      !initialNewForTripId ||
+      handledInitialTripRef.current === initialNewForTripId
+    ) {
+      return
+    }
+    if (!trips.some((t) => t.id === initialNewForTripId)) return
+    handledInitialTripRef.current = initialNewForTripId
+    setBudgetToEdit(null)
+    setPreselectedTripId(initialNewForTripId)
+    setIsCreateModalOpen(true)
+    router.replace("/budget", { scroll: false })
+  }, [initialNewForTripId, trips, router])
 
   // Extract distinct years from budgets
   const availableYears = useMemo(() => {
@@ -115,10 +138,9 @@ export default function BudgetList({
     }
   }, [filteredBudgets])
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Möchtest du das Reise-Budget "${name}" wirklich unwiderruflich löschen?`)) {
-      return
-    }
+  const handleDeleteConfirm = async () => {
+    if (!confirmDeleteBudget) return
+    const { id, name } = confirmDeleteBudget
 
     setDeletingId(id)
     try {
@@ -128,6 +150,7 @@ export default function BudgetList({
         title: "Budget gelöscht",
         description: `Reise-Budget "${name}" wurde entfernt.`,
       })
+      setConfirmDeleteBudget(null)
       router.refresh()
     } catch (err: any) {
       console.error("Fehler beim Löschen:", err)
@@ -168,23 +191,19 @@ export default function BudgetList({
     <div className="w-full max-w-[1600px] mx-auto p-4 sm:p-6 md:p-8 pt-5 sm:pt-6 md:pt-8 pb-24 md:pb-28 flex flex-col gap-6 md:gap-8 animate-in fade-in duration-300">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/10">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            Budget- &amp; Reisekosten
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Verwalte Reisebudgets, erfasse gemeinsame Ausgaben und begleiche Salden transparent.
-          </p>
-        </div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
+          Budget- &amp; Reisekosten
+        </h1>
 
         <button
+          type="button"
           onClick={() => {
             setBudgetToEdit(null)
             setIsCreateModalOpen(true)
           }}
-          className="btn-glass inline-flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-700 dark:text-slate-200 shrink-0"
+          className="btn-glass w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg font-semibold text-xs sm:text-sm text-slate-700 dark:text-slate-200 shrink-0 min-h-[44px] sm:min-h-0"
         >
-          <Plus className="w-4 h-4 text-brand-500 shrink-0" />
+          <Plus className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
           <span>Neues Reise-Budget</span>
         </button>
       </div>
@@ -192,33 +211,33 @@ export default function BudgetList({
       {/* KPI Cards Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Spent */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-sm flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Gesamtausgaben
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(overallStats.totalSpent)}
             </span>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             in {overallStats.budgetCount} Reise-Budgets
           </span>
         </div>
 
         {/* Total Budget Limit */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-sm flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Geplantes Budgetlimit
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {overallStats.totalBudgetLimit > 0
                 ? formatCurrency(overallStats.totalBudgetLimit)
                 : "Kein Limit"}
             </span>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             {overallStats.totalBudgetLimit > 0
               ? `${Math.round((overallStats.totalSpent / overallStats.totalBudgetLimit) * 100)}% ausgeschöpft`
               : "Kein Limit hinterlegt"}
@@ -226,31 +245,31 @@ export default function BudgetList({
         </div>
 
         {/* Expenses Count */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-sm flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Erfasste Ausgaben
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {overallStats.totalExpensesCount}
             </span>
-            <span className="text-xs font-medium text-slate-400 dark:text-slate-500">Belege &amp; Posten</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Belege &amp; Posten</span>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             Ø {overallStats.budgetCount > 0 ? (overallStats.totalExpensesCount / overallStats.budgetCount).toFixed(1) : 0} pro Reise
           </span>
         </div>
 
         {/* Active Budgets */}
-        <div className="bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-5 shadow-sm flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Reise-Budgets
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tight">
+            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
               {filteredBudgets.length}
             </span>
-            <span className="text-xs font-medium text-slate-400 dark:text-slate-500">aktiv</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">aktiv</span>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {yearFilter === "all" ? "Alle Jahre" : `im Jahr ${yearFilter}`}
@@ -258,32 +277,35 @@ export default function BudgetList({
         </div>
       </div>
 
-      {/* Filter & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl p-3 shadow-xs">
+      {/* Filter & Search Toolbar (konzentrisch 16 - 8 = 8px) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-2xl p-2 shadow-xs">
         <div className="relative flex-1 w-full sm:w-auto">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Reise oder Teilnehmer suchen..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl text-sm border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-[#070c12]/60 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+            aria-label="Reise oder Teilnehmer suchen"
+            className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-[#070c12]/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="relative w-full sm:w-auto shrink-0">
           <select
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl text-sm border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-[#070c12]/60 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer"
+            aria-label="Nach Jahr filtern"
+            className="w-full sm:w-auto appearance-none pl-3 pr-9 py-2 rounded-lg text-sm border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-[#070c12]/70 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer"
           >
-            <option value="all">Alle Jahre</option>
+            <option value="all" className="bg-white dark:bg-[#0d141d]">Alle Jahre</option>
             {availableYears.map((y) => (
-              <option key={y} value={y.toString()}>
+              <option key={y} value={y.toString()} className="bg-white dark:bg-[#0d141d]">
                 Jahr {y}
               </option>
             ))}
           </select>
+          <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
         </div>
       </div>
 
@@ -316,7 +338,7 @@ export default function BudgetList({
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredBudgets.map((budget) => {
             const totalSpent = calculateTotalExpenses(budget.expenses, budget.categories)
             const hasLimit = budget.totalBudget && budget.totalBudget > 0
@@ -328,7 +350,7 @@ export default function BudgetList({
             return (
               <div
                 key={budget.id}
-                className="group relative bg-white dark:bg-[#0d141d]/75 backdrop-blur-xl border border-slate-200 dark:border-white/10 hover:border-brand-500/40 rounded-2xl sm:rounded-3xl p-6 shadow-sm hover:shadow-xl hover:shadow-brand-500/5 hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between"
+                className="group relative bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 hover:border-brand-500/50 rounded-xl p-5 shadow-xs hover:shadow-lg hover:shadow-brand-500/5 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   {/* Card Header */}
@@ -343,64 +365,70 @@ export default function BudgetList({
                       {/* Dates or Linked Trip */}
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1">
                         {budget.startDate && (
-                          <span className="flex items-center gap-1 font-mono">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {budget.startDate} {budget.endDate ? `- ${budget.endDate}` : ""}
+                          <span className="flex items-center gap-1 font-mono tabular-nums">
+                            <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                            {budget.startDate} {budget.endDate ? `– ${budget.endDate}` : ""}
                           </span>
                         )}
                         {budget.trip && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-medium">
-                            <Plane className="w-3 h-3 text-brand-500" />
+                            <Plane className="w-3 h-3 text-brand-500" aria-hidden="true" />
                             {budget.trip.title}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Actions dropdown/buttons */}
-                    <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
+                    {/* Inline Action buttons (6px) */}
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleExportCsv(budget)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
                         title="CSV exportieren"
+                        aria-label={`${budget.name} als CSV exportieren`}
                       >
-                        <Download className="w-4 h-4" />
+                        <Download className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleEdit(budget)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
                         title="Budget bearbeiten"
+                        aria-label={`${budget.name} bearbeiten`}
                       >
-                        <Edit2 className="w-4 h-4" />
+                        <Edit2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button
-                        onClick={() => handleDelete(budget.id, budget.name)}
+                        type="button"
+                        onClick={() => setConfirmDeleteBudget({ id: budget.id, name: budget.name })}
                         disabled={deletingId === budget.id}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 flex items-center justify-center disabled:opacity-50"
                         title="Budget löschen"
+                        aria-label={`${budget.name} löschen`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Financial Stats */}
-                  <div className="my-5 p-4 rounded-2xl bg-slate-50/80 dark:bg-[#070c12]/60 border border-slate-200/80 dark:border-white/10">
+                  {/* Financial Stats (Haarlinie statt Innen-Box) */}
+                  <div className="pt-4 mt-4 border-t border-slate-100 dark:border-white/10 mb-4">
                     <div className="flex justify-between items-baseline mb-1">
                       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         Gesamtausgaben
                       </span>
-                      <span className="text-lg font-bold font-mono text-slate-800 dark:text-slate-100">
+                      <span className="text-lg font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">
                         {formatCurrency(totalSpent, budget.currency)}
                       </span>
                     </div>
 
                     {/* Progress bar if budget limit exists */}
                     {hasLimit && (
-                      <div className="mt-3">
+                      <div className="mt-2.5">
                         <div className="flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
-                          <span className="font-mono">Limit: {formatCurrency(budget.totalBudget, budget.currency)}</span>
-                          <span className={isOverBudget ? "text-rose-500 font-bold font-mono" : "font-mono"}>
+                          <span className="font-mono tabular-nums">Limit: {formatCurrency(budget.totalBudget, budget.currency)}</span>
+                          <span className={isOverBudget ? "text-rose-600 dark:text-rose-400 font-bold font-mono tabular-nums" : "font-mono tabular-nums"}>
                             {Math.round((totalSpent / budget.totalBudget!) * 100)}%
                           </span>
                         </div>
@@ -434,7 +462,7 @@ export default function BudgetList({
                       size="xs"
                       max={4}
                     />
-                    <span className="text-xs text-slate-400 font-medium">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
                       {budget.expenses.length} Posten
                     </span>
                   </div>
@@ -442,10 +470,10 @@ export default function BudgetList({
                   {/* Go to Details Link */}
                   <Link
                     href={`/budget/${budget.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-500 group-hover:translate-x-0.5 transition-all"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 group-hover:translate-x-0.5 transition-all"
                   >
                     <span>Details</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -460,11 +488,23 @@ export default function BudgetList({
         onClose={() => {
           setIsCreateModalOpen(false)
           setBudgetToEdit(null)
+          setPreselectedTripId(undefined)
         }}
         profiles={profiles}
         trips={trips}
         selectedYear={initialYear}
         budgetToEdit={budgetToEdit}
+        initialTripId={preselectedTripId}
+      />
+
+      <ConfirmModal
+        isOpen={!!confirmDeleteBudget}
+        title="Reise-Budget löschen?"
+        description={`Möchtest du das Reise-Budget "${confirmDeleteBudget?.name ?? ""}" wirklich unwiderruflich löschen?`}
+        confirmLabel="Löschen"
+        isPending={!!deletingId}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setConfirmDeleteBudget(null)}
       />
     </div>
   )

@@ -34,14 +34,23 @@ export default async function BudgetDetailPage({ params }: BudgetDetailPageProps
   const entriesRaw = await prisma.entry.findMany()
   const overrides = await prisma.profileYearOverride.findMany()
   const tripsRaw = await prisma.trip.findMany({
-    include: { profiles: true },
+    include: {
+      profiles: true,
+      budgetRel: { select: { id: true } },
+      packingList: { select: { id: true } },
+    },
     orderBy: { startDate: "asc" },
   })
 
   const budgetRaw = await prisma.tripBudget.findUnique({
     where: { id: tripBudgetId },
     include: {
-      trip: true,
+      trip: {
+        include: {
+          profiles: { select: { id: true } },
+          packingList: { select: { id: true } },
+        },
+      },
       participants: {
         include: {
           profile: true,
