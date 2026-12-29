@@ -198,7 +198,7 @@ export default function ExpenseModal({
       // Custom mode validation
       if (Math.abs(customDiff) > 0.01) {
         setError(
-          `Die Summe der Einzelbeträge (${customSum.toFixed(2)} ${currency}) stimmt nicht mit dem Gesamtbetrag (${parsedAmount.toFixed(2)} ${currency}) überein.`
+          `Die Summe der Einzelbeträge (${formatCurrency(customSum, currency)}) stimmt nicht mit dem Gesamtbetrag (${formatCurrency(parsedAmount, currency)}) überein.`
         )
         return
       }
@@ -576,7 +576,7 @@ export default function ExpenseModal({
               <div className="flex flex-col gap-2 bg-slate-50/80 dark:bg-[#070c12]/60 border border-slate-200/80 dark:border-white/10 rounded-xl p-3">
                 <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 dark:border-white/10">
                   <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                    Gesamt: {parsedAmount.toFixed(2)} {currency}
+                    Gesamt: {formatCurrency(parsedAmount, currency)}
                   </span>
                   <span
                     className={`font-bold font-mono tabular-nums ${
@@ -587,7 +587,7 @@ export default function ExpenseModal({
                   >
                     {Math.abs(customDiff) < 0.01
                       ? "Ausgeglichen"
-                      : `Differenz: ${customDiff > 0 ? "+" : ""}${customDiff.toFixed(2)} ${currency}`}
+                      : `Differenz: ${customDiff > 0 ? "+" : ""}${formatCurrency(customDiff, currency)}`}
                   </span>
                 </div>
 

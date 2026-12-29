@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1] - 2026-12-29
+### Added & Improved
+- **Packlisten-Gruppierung nach Packort & Druck-Optimierung (`/packing/[id]`):** Neuer Umschalter zwischen *Kategorien* und *Packort* (*Koffer / Aufgabegepäck*, *Handgepäck*, *Am Körper*, *Ohne Packort*) inklusive direktem Hinzufügen mit vorausgewähltem Packort, deutscher alphabetischer Sortierung (offene Einträge oben, abgehakte unten) sowie kompakter, zweispaltiger A4-Druckansicht.
+- **Einheitliches Zahlen- & Betragsformat (`1.000,00 €`):** Durchgängige deutsche Formatierung mit Tausenderpunkt und Komma-Nachkommastellen (`formatCurrency` & `formatNumber`) über Archiv, Dashboard, Budget, Statistiken und Sync-Meldungen hinweg, verbindlich als Projektstandard hinterlegt.
+- **Standard-Tabellen- & Gruppenkopf-Design (Light & Dark Mode):** Zentrale Klassen `.data-table-card`, `.data-table-head` und `.section-card-head` für *Vergangene Reisen*, *Reise-Archiv* sowie Packlisten-Kategorien und Packorte mit im Dark Mode heller abgesetzter Kopfzeile und klarer Trennung im Light Mode.
+- **Erweiterte Integrations-API & Dokumentation (`/api/v1/summary`, `docs/API.md`, `/help`):** Neue Felder für den nächsten Urlaubstag (`next_vacation_day_*` aus Kalender und Reisen kombiniert) sowie erweiterte Packlisten-Kennzahlen (`remaining_items`, `purchase_items`, persönlicher Fortschritt `my_*` und eigenständige Listen über `next_packing_list`), vollständig dokumentiert in `docs/API.md` und mit Live-Profil-Slugs direkt auf der Hilfeseite (`/help`).
+
 ## [2.0.0] - 2026-12-28
 ### Added & Improved
 - **Modulare Packlisten (`/packing` & `/packing/[id]`):** 9 editierbare Standard-Module (`Basis`, `Strand`, `Wandern`, `Städtetrip`, `Camping`, `Ski`, `Wellness`, `Auto`, `Workation`) mit automatischer Vorauswahl, frei kombinierbare eigene Module im Tab *„Vorlagen & Module“* (inkl. Reset auf Werkstandard), Smart-Quantity-Berechnung aus effektiven Reisetagen und Profil-Puffern, Gruppen-Zuweisung (*„Übernehmen“* & *„Unzugewiesen“*), Gäste, Einkaufsliste (*„Noch besorgen“*), Flug-Warnungen, kompaktes Icon-System mit Kurzinfos auf Mobilgeräten, Rückreise-Reset, Duplizieren, WhatsApp-Export, Mehrseiten-Druckansicht sowie Verknüpfung zwischen Reisen, Budget und Packliste.
@@ -23,6 +30,9 @@
 - **Next.js & React Security-Update:** `next` und `eslint-config-next` auf `16.4.6`, `react` und `react-dom` auf `19.3.1` sowie `sharp` auf `0.35.5` aktualisiert (inkl. der gebündelten RSC-Runtime gegen `CVE-2026-126187` und `GHSA-pc58-hwjq-p385`).
 - **Node.js Runtime im Container gehärtet:** `Dockerfile` auf `node:22.23.5-alpine` aktualisiert (`CVE-2026-111497` / Node2Shell sowie Node.js-Sicherheitsupdates vom 11. November 2026).
 - **Auth- & Dependency-Härtung:** `zod` auf `4.6.7` aktualisiert (`GHSA-mrhx-c7xc-m3w5`); Login-Action (`src/app/actions.ts`) und Proxy (`src/proxy.ts`) lehnen leere oder nur aus Leerzeichen bestehende `APP_PASSWORD`-Werte bei aktiviertem Passwortschutz direkt ab.
+
+<details>
+<summary><strong>Versions-Archiv (ältere Versionen: v0.1.0 – v1.9.3)</strong></summary>
 
 ## [1.9.3] - 2026-10-08
 ### Added & Improved
@@ -199,7 +209,7 @@
     - **Header & Schnellübersicht:** Gesamtkosten, Ø Kosten pro Reisetag, Ø Kosten pro Person und Budgetlimit-Fortschrittsbalken.
     - **Tab "Ausgaben":** Chronologische Belegerfassung mit Kategorie-Icons, Notizen, Zahler-Zuordnung und flexibler Kostenaufteilung (Gleichmäßig auf alle / ausgewählte Teilnehmer oder benutzerdefinierte Einzelbeträge).
     - **Tab "Kategorien & Analytics":** Auswertung der Ausgaben nach Kategorien mit Multi-Segment-Visualisierung, Tagesschnitt, Highlight der größten Einzelausgabe sowie Erstellung eigener Kategorien.
-    - **Tab "Abrechnung & Salden":** Automatische Saldenberechnung pro Teilnehmer ($\text{Bezahlt} - \text{Eigenanteil}$) und **Smart Debt Settlement** zur Minimierung von Ausgleichszahlungen ("Wer schuldet wem wie viel?") samt Ein-Klick-Export/Kopieren für Messenger.
+    - **Tab "Abrechnung & Salden":** Automatische Saldenberechnung pro Teilnehmer (Bezahlt − Eigenanteil) und **Smart Debt Settlement** zur Minimierung von Ausgleichszahlungen ("Wer schuldet wem wie viel?") samt Ein-Klick-Export/Kopieren für Messenger.
     - **Tab "Teilnehmer":** Verwaltung von Mitreisenden aus echten Profilen sowie externen Gästen (mit individuellem Namen & Farbe).
 - **Manuelle Reise-Synchronisation:** Nahtlose Verknüpfung von Budgets mit bestehenden Reisen im Kalender (`Trip`). Über den Button *"Kosten in Reise übernehmen"* können Gesamtausgaben und geplantes Budgetlimit gezielt und ohne Serverlast in die Kalender-/Dashboard-Statistiken übernommen werden.
 - **Smarte Datepicker-Synchronisation:** Beim Auswählen eines Startdatums setzt das Enddatum-Feld automatisch das Startdatum als `min`-Datum, sodass sich der Kalender-Popup des Enddatums direkt im passenden Monat und Jahr öffnet.
@@ -209,14 +219,14 @@
 
 ## [1.5.1] - 2026-07-28
 ### Added & Improved
-- **Doppel-Kreisdiagramme (Dual Donut Charts):** Gegenüberstellung von gewähltem Jahr und Gesamt-Durchschnitt ($Ø$) für *Buchungsstatus*, *Art der Reise* und *Reisetyp* mit flüssiger Mount-Ladeanimation und zentrierter Legende.
-- **Statistik-Dashboard Re-Ordering & Raster-Symmetrie:** Neusortiertes 5-Zeilen-Raster ($1/3$ in Reihe 1–3, $1/4$ in Reihe 4–5). Ausrichtung des Jahresverlaufs direkt unter der Hauptzahl bei *Ø Urlaubsdauer* sowie Ergänzung des 3-Jahresverlaufs bei *Budget vs. Realität* und *Genutzte Brückentage*.
+- **Doppel-Kreisdiagramme (Dual Donut Charts):** Gegenüberstellung von gewähltem Jahr und Gesamt-Durchschnitt (Ø) für *Buchungsstatus*, *Art der Reise* und *Reisetyp* mit flüssiger Mount-Ladeanimation und zentrierter Legende.
+- **Statistik-Dashboard Re-Ordering & Raster-Symmetrie:** Neusortiertes 5-Zeilen-Raster (1/3 in Reihe 1–3, 1/4 in Reihe 4–5). Ausrichtung des Jahresverlaufs direkt unter der Hauptzahl bei *Ø Urlaubsdauer* sowie Ergänzung des 3-Jahresverlaufs bei *Budget vs. Realität* und *Genutzte Brückentage*.
 - **Widget Finetunings & Easter Egg:** *Urlaubsgewohnheiten* mit angepasster Typografie und dynamischer Oster-Egg Statistik („Was ist arbeiten?“ bei Reisen >20 Tage); *Work - No Work* mit neutralem Badge *% Abwesenheit*.
 - **Native-Button Styling („+ Neue Reise“):** Exakt an das Kachel-Design und Mouseover-Verhalten der Reise-Kacheln angepasst.
 
 ## [1.5.0] - 2026-07-28
 ### Added & Improved
-- **Feiertags-Effizienz & Urlaubs-Multiplikator Metrik:** Neue Metrik misst das Verhältnis von Brutto-Freizeit zu Netto-Urlaubstagen bei Feiertags-Blöcken ($F/U$). Exakte Anrechnung von halben Urlaubstagen und Freistellungen (Krankheit, Sabbatical, Sonderurlaub, Überstundenabbau).
+- **Feiertags-Effizienz & Urlaubs-Multiplikator Metrik:** Neue Metrik misst das Verhältnis von Brutto-Freizeit zu Netto-Urlaubstagen bei Feiertags-Blöcken (F/U). Exakte Anrechnung von halben Urlaubstagen und Freistellungen (Krankheit, Sabbatical, Sonderurlaub, Überstundenabbau).
 - **Statistik-Dashboard Redesign & Raster-Optimierung:** Perfekt ausgerichtetes 4-Spalten-Raster im Statistik-Bereich. Neues All-Time Widget "Top Reisemonat" zur Auswertung der beliebtesten Reisemonate über alle Jahre.
 - **Dynamische Arbeitstage & Kalender-Tooltips:** Vollständige Persistierung benutzerdefinierter Arbeitstage (`workingDays`) mit dynamischer Wochenend-Hervorhebung im Kalender sowie erweitere Reise-Tooltips mit Wochentag und Datum.
 - **Visual Performance & Scroll-Fixes:** Kompaktes, scrollfreies Heatmap-Diagramm ("Urlaubsverteilung über die Jahre"), optimierte Donut-Chart Abstände und schlanke einzeilige Detaillisten.
@@ -517,3 +527,5 @@
 - **API Anbindung:** Automatischer Sync für länderspezifische Feiertage und Schulferien mit internem Caching.
 - **Statistiken:** Live-Berechnung von genommenen Tagen, Resturlaub und Warnungen bei drohendem Verfall von Urlaubsansprüchen.
 - **Profilverwaltung:** Anlage und Verwaltung von mehreren Familienmitgliedern oder Kollegen.
+
+</details>

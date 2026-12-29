@@ -3,6 +3,7 @@
 import { useStore } from "@/store/useStore"
 import { useMemo } from "react"
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ZAxis } from "recharts"
+import { formatCurrency } from "@/lib/budgetUtils"
 
 export default function ScatterPlotWidget() {
   const trips = useStore(state => state.trips)
@@ -48,11 +49,12 @@ export default function ScatterPlotWidget() {
                 type="number" 
                 dataKey="cost" 
                 name="Kosten" 
+                width={84}
                 stroke="#64748b" 
                 tick={{ fill: '#64748b', fontSize: 12 }}
                 tickLine={false}
                 axisLine={{ stroke: 'var(--border, #cbd5e1)' }}
-                tickFormatter={(val) => `${val} €`}
+                tickFormatter={(val) => formatCurrency(Number(val))}
               />
               <ZAxis type="category" dataKey="name" name="Reise" />
               <Tooltip 
@@ -69,7 +71,7 @@ export default function ScatterPlotWidget() {
                       </div>
                       <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-slate-400">
                         <span>Kosten:</span>
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{item.cost.toFixed(2)} €</span>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.cost)}</span>
                       </div>
                     </div>
                   )

@@ -142,8 +142,12 @@ export default function HistoricalDistributionGraph() {
   }
 
   return (
-    <div className="bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 p-4 sm:p-5 flex flex-col shadow-sm justify-start w-full h-full">
-      <div className="flex flex-col items-center gap-3 mb-4">
+    <div className="bg-white dark:bg-[#161f28]/70 rounded-xl border border-slate-200 dark:border-white/10 px-3.5 xs:px-4 xl:px-3.5 2xl:px-4 pt-5 sm:pt-6 pb-4 sm:pb-5 flex flex-col shadow-sm justify-start w-full h-full">
+      <div className="flex flex-col items-center gap-3 mb-5">
+        <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">
+          {viewMode === 'Urlaub' ? 'Urlaubsverteilung über die Jahre' : 'Krankheitsverteilung über die Jahre'}
+        </h3>
+
         <div className="flex bg-slate-100 dark:bg-white/10 rounded-xl p-1 gap-1">
           <button
             type="button"
@@ -168,39 +172,38 @@ export default function HistoricalDistributionGraph() {
             <Bandage className="w-4 h-4" aria-hidden="true" /> Krankheit
           </button>
         </div>
-        
-        <h3 className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">
-          {viewMode === 'Urlaub' ? 'Urlaubsverteilung über die Jahre' : 'Krankheitsverteilung über die Jahre'}
-        </h3>
       </div>
 
-      <div className="flex flex-col items-center justify-center my-auto w-full overflow-hidden">
-        <div className="w-fit">
-          <div className="flex gap-1.5 mb-1.5 justify-center">
+      <div className="flex flex-col items-center justify-center my-auto w-full overflow-x-auto">
+        <div className="w-full min-w-[282px] max-w-[348px] mx-auto">
+          <div className="grid grid-cols-12 gap-x-1.5 xs:gap-x-2 sm:gap-x-1.5 md:gap-x-2 xl:gap-x-1.5 2xl:gap-x-2 mb-2">
             {SHORT_MONTHS.map((m, i) => (
-              <div key={i} className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase text-center w-4 sm:w-4.5">
+              <div
+                key={i}
+                className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center leading-none whitespace-nowrap flex justify-center overflow-visible select-none"
+              >
                 {m}
               </div>
             ))}
           </div>
 
-          <div className="flex gap-1.5 justify-center">
+          <div className="grid grid-cols-12 gap-x-1.5 xs:gap-x-2 sm:gap-x-1.5 md:gap-x-2 xl:gap-x-1.5 2xl:gap-x-2">
             {SHORT_MONTHS.map((_, mIdx) => (
-              <div key={mIdx} className="flex flex-col gap-1 w-4 sm:w-4.5">
+              <div key={mIdx} className="flex flex-col gap-1.5">
                 {Array.from({ length: 31 }).map((_, dIdx) => {
                   const day = dIdx + 1
                   const maxDays = daysInMonth[mIdx]
                   if (day > maxDays) {
-                    return <div key={dIdx} className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-md invisible" />
+                    return <div key={dIdx} className="aspect-square w-full rounded-md invisible" aria-hidden="true" />
                   }
-                  
+
                   const mmdd = `${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
                   const level = levels.get(mmdd) || 0
-                  
+
                   return (
-                    <div 
-                      key={dIdx} 
-                      className={`w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-md transition-colors duration-300 ${getLevelClass(level)}`} 
+                    <div
+                      key={dIdx}
+                      className={`aspect-square w-full rounded-md transition-colors duration-300 ${getLevelClass(level)}`}
                       title={`${day}. ${SHORT_MONTHS[mIdx]}: ${levels.has(mmdd) ? levels.get(mmdd) : 0} Einträge (Level ${level})`}
                     />
                   )

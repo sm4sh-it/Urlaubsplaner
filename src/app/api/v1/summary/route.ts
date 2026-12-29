@@ -7,13 +7,16 @@ import {
   DEFAULT_TRIP_TYPES,
   VALID_INCLUDE_TOKENS,
   buildApiSummary,
+  buildPackingApiData,
   buildUniqueProfileSlugs,
   filterProfiles,
   getTodayInTimeZone,
+  type NextPackingListSummary,
   type PackingSummary,
+  type PersonalPackingStats,
+  type ProfileNextPackingListSummary,
   type SchoolVacationItem,
 } from "@/lib/apiSummary"
-import { calculatePackingStats } from "@/lib/packingUtils"
 import type { CalendarEntry, EntryType, Profile, Trip } from "@/types"
 
 export const dynamic = "force-dynamic"
@@ -213,9 +216,26 @@ export async function GET(request: Request) {
     const schoolVacationsByState: Record<string, SchoolVacationItem[]> = {}
 
     if (selectedProfiles.length > 0) {
+      const selectedProfileIdSet = new Set(selectedProfiles.map(p => p.id))
+      let latestUpcomingYear = Math.max(year, currentYear + 1)
+      for (const entry of entries) {
+        if (!selectedProfileIdSet.has(entry.profileId) || entry.date < today) continue
+        const entryYear = parseInt(entry.date.slice(0, 4), 10)
+        if (Number.isFinite(entryYear) && entryYear > latestUpcomingYear) {
+          latestUpcomingYear = entryYear
+        }
+      }
+      for (const trip of trips) {
+        if (trip.endDate < today || !trip.profiles.some(p => selectedProfileIdSet.has(p.id))) continue
+        const endYear = parseInt(trip.endDate.slice(0, 4), 10)
+        if (Number.isFinite(endYear) && endYear > latestUpcomingYear) {
+          latestUpcomingYear = endYear
+        }
+      }
+
       const uniqueStates = Array.from(new Set(selectedProfiles.map(p => p.stateCode || "NW")))
       const minStartYear = Math.max(2022, Math.min(...selectedProfiles.map(p => p.startYear ?? 2022)))
-      const maxFetchYear = Math.min(currentYear + 4, Math.max(year, currentYear + 1))
+      const maxFetchYear = Math.min(currentYear + 4, latestUpcomingYear)
 
       const tasks: Promise<void>[] = []
 
@@ -240,38 +260,52 @@ export async function GET(request: Request) {
       await Promise.all(tasks)
     }
 
-    const packingByTripId: Record<string, PackingSummary> = {}
+    let packingByTripId: Record<string, PackingSummary> = {}
+    let packingByTripIdAndProfile: Record<string, Record<string, PersonalPackingStats>> = {}
+    let nextPackingList: NextPackingListSummary | null = null
+    let nextPackingListByProfile: Record<string, ProfileNextPackingListSummary> = {}
+
     if (include.has("packing")) {
       const packingLists = await prisma.tripPackingList.findMany({
-        where: { tripId: { not: null } },
         select: {
           id: true,
-          title: true,
           tripId: true,
+          title: true,
+          startDate: true,
+          endDate: true,
+          trip: {
+            select: {
+              startDate: true,
+              endDate: true,
+              status: true,
+              profiles: { select: { id: true } },
+            },
+          },
+          participants: {
+            select: { id: true, profileId: true },
+          },
           items: {
             select: {
+              title: true,
               isPacked: true,
               needsPurchase: true,
               isShared: true,
               assigneeId: true,
+              order: true,
             },
           },
         },
       })
 
-      for (const pl of packingLists) {
-        if (!pl.tripId) continue
-        const s = calculatePackingStats(pl.items)
-        packingByTripId[pl.tripId] = {
-          id: pl.id,
-          title: pl.title,
-          total_items: s.total,
-          packed_items: s.packed,
-          percent: s.percent,
-          needs_purchase: s.needsPurchase,
-          unassigned_shared: s.unassignedShared,
-        }
-      }
+      const packingData = buildPackingApiData(
+        packingLists,
+        today,
+        new Set(selectedProfiles.map(p => p.id))
+      )
+      packingByTripId = packingData.packingByTripId
+      packingByTripIdAndProfile = packingData.packingByTripIdAndProfile
+      nextPackingList = packingData.nextPackingList
+      nextPackingListByProfile = packingData.nextPackingListByProfile
     }
 
     const summary = buildApiSummary({
@@ -287,6 +321,9 @@ export async function GET(request: Request) {
       holidaysByState,
       schoolVacationsByState,
       packingByTripId,
+      packingByTripIdAndProfile,
+      nextPackingList,
+      nextPackingListByProfile,
       options: {
         tripStatuses,
         tripTypes,

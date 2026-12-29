@@ -22,7 +22,7 @@ import {
   ChevronDown,
 } from "lucide-react"
 import { Profile, Trip, TripBudget } from "@/types"
-import { formatCurrency, calculateTotalExpenses } from "@/lib/budgetUtils"
+import { formatCurrency, formatNumber, calculateTotalExpenses } from "@/lib/budgetUtils"
 import { downloadTripBudgetCsv } from "@/lib/csvExportUtils"
 import { deleteTripBudget } from "@/app/actions/budgetActions"
 import CreateBudgetModal from "./CreateBudgetModal"
@@ -256,7 +256,7 @@ export default function BudgetList({
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Belege &amp; Posten</span>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-            Ø {overallStats.budgetCount > 0 ? (overallStats.totalExpensesCount / overallStats.budgetCount).toFixed(1) : 0} pro Reise
+            Ø {overallStats.budgetCount > 0 ? formatNumber(overallStats.totalExpensesCount / overallStats.budgetCount, 1) : "0"} pro Reise
           </span>
         </div>
 

@@ -19,6 +19,7 @@ interface PackingItemModalProps {
   participants: PackingParticipant[]
   itemToEdit?: PackingItem | null
   defaultCategoryId?: string
+  defaultLuggageType?: LuggageType | ""
   defaultIsShared?: boolean
   defaultAssigneeId?: string
   onSaved: (item: PackingItem, isEdit: boolean) => void
@@ -33,6 +34,7 @@ export default function PackingItemModal({
   participants,
   itemToEdit,
   defaultCategoryId,
+  defaultLuggageType = "",
   defaultIsShared = false,
   defaultAssigneeId = "",
   onSaved,
@@ -71,13 +73,13 @@ export default function PackingItemModal({
       setUnit("")
       setIsShared(defaultIsShared)
       setAssigneeId(defaultAssigneeId)
-      setLuggageType("")
+      setLuggageType(defaultLuggageType || "")
       setNeedsPurchase(false)
       setNotes("")
     }
     setError(null)
     setIsDeleting(false)
-  }, [isOpen, itemToEdit, defaultCategoryId, defaultIsShared, defaultAssigneeId, categories])
+  }, [isOpen, itemToEdit, defaultCategoryId, defaultLuggageType, defaultIsShared, defaultAssigneeId, categories])
 
   useEffect(() => {
     if (!isOpen) return

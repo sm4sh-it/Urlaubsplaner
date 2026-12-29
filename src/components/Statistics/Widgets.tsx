@@ -5,6 +5,7 @@ import { useMemo } from "react"
 import { isVacationCostingDay } from "@/lib/tripUtils"
 import { getProfileStatsForYear } from "@/lib/profileUtils"
 import { calculateHolidayEfficiency } from "@/lib/statisticsUtils"
+import { formatNumber } from "@/lib/budgetUtils"
 import { Plane, Car, Train, Ship, Bike, Bus, Info, ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, CalendarDays } from "lucide-react"
 import { DonutChart, DualDonutChart } from "@/components/ui/DonutChart"
 import { cn } from "@/lib/utils"
@@ -336,7 +337,7 @@ export function BudgetWidget() {
         <>
           <div className="flex items-end gap-2 mb-2">
             <span className={`text-4xl font-bold font-mono tabular-nums ${budgetData.avgDev > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
-              {budgetData.avgDev > 0 ? '+' : ''}{budgetData.avgDev.toFixed(1)}%
+              {budgetData.avgDev > 0 ? '+' : ''}{formatNumber(budgetData.avgDev, 1)}%
             </span>
             <span className="text-sm text-slate-500 dark:text-slate-400 mb-1 leading-tight">
               Abweichung <br/>im Schnitt
@@ -348,7 +349,7 @@ export function BudgetWidget() {
               <div key={h.year} className="flex items-center justify-between text-sm">
                 <span className="text-slate-500 dark:text-slate-400">{h.year}</span>
                 <span className={cn("font-medium font-mono tabular-nums", h.valid > 0 ? (h.dev > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400') : 'text-slate-500 dark:text-slate-400')}>
-                  {h.valid > 0 ? `${h.dev > 0 ? '+' : ''}${h.dev.toFixed(1)}%` : '-'}
+                  {h.valid > 0 ? `${h.dev > 0 ? '+' : ''}${formatNumber(h.dev, 1)}%` : '-'}
                 </span>
               </div>
             ))}
@@ -629,7 +630,7 @@ export function WorkRatioWidget() {
           <span className="text-slate-500 dark:text-slate-400 text-sm">Mögliche Arbeitstage</span>
           <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-0.5 rounded-md font-medium tabular-nums bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-              {stats.ratio.toFixed(1)}% Abwesenheit
+              {formatNumber(stats.ratio, 1)}% Abwesenheit
             </span>
             <span className="font-bold tabular-nums text-slate-700 dark:text-slate-300">{stats.totalWorkDays}</span>
           </div>
@@ -803,7 +804,7 @@ export function HolidayEfficiencyWidget() {
             <span className="text-sm text-slate-500 dark:text-slate-400 font-medium">Tage extra Freizeit</span>
           </div>
           <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bold mt-1 tabular-nums">
-            Ø {data.averageMultiplier.toFixed(1)}x Hebelwirkung
+            Ø {formatNumber(data.averageMultiplier, 1)}x Hebelwirkung
           </div>
         </div>
       </div>
@@ -824,7 +825,7 @@ export function HolidayEfficiencyWidget() {
                 {block.usedVacationDays}U / {block.totalFreeDays}F
               </span>
               <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold whitespace-nowrap min-w-[44px] text-center font-mono tabular-nums">
-                {block.multiplier.toFixed(1)}x
+                {formatNumber(block.multiplier, 1)}x
               </span>
             </div>
           </div>

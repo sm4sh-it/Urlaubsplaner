@@ -2,12 +2,14 @@ import { getTripDayVacationCost, calculateTripVacationCost } from '../src/lib/tr
 import { getProfileStatsForYear } from '../src/lib/profileUtils';
 import {
   buildApiSummary,
+  buildPackingApiData,
   buildUniqueProfileSlugs,
   filterProfiles,
   formatTripLocation,
   slugifyProfileName,
 } from '../src/lib/apiSummary';
 import { getTripTimeState } from '../src/lib/dateUtils';
+import { formatCurrency, formatNumber } from '../src/lib/budgetUtils';
 import type { Trip, Profile, CalendarEntry } from '../src/types';
 
 function assert(condition: boolean, message: string) {
@@ -439,4 +441,190 @@ assert(ts2Months.state === 'upcoming' && ts2Months.label === 'In 2 Monaten', `Ex
 const tsPast = getTripTimeState('2026-06-01', '2026-06-10', '2026-07-05');
 assert(tsPast.state === 'past' && tsPast.label === 'Vergangen', `Expected past/Vergangen, got ${JSON.stringify(tsPast)}`);
 
-console.log('\n🎉 ALL 16 TRIP & API SUMMARY TESTS PASSED PERFECTLY! 🎉\n');
+console.log('\n--- TEST 17: formatCurrency & formatNumber (de-DE Standard) ---');
+assert(formatCurrency(1000) === '1.000,00 €', `Expected 1.000,00 €, got ${formatCurrency(1000)}`);
+assert(formatCurrency(3600) === '3.600,00 €', `Expected 3.600,00 €, got ${formatCurrency(3600)}`);
+assert(formatCurrency(12.5) === '12,50 €', `Expected 12,50 €, got ${formatCurrency(12.5)}`);
+assert(formatCurrency(1234567.89) === '1.234.567,89 €', `Expected 1.234.567,89 €, got ${formatCurrency(1234567.89)}`);
+assert(formatCurrency(-0) === '0,00 €', `Expected 0,00 € for -0, got ${formatCurrency(-0)}`);
+assert(formatCurrency(null) === '0,00 €', `Expected 0,00 € for null, got ${formatCurrency(null)}`);
+assert(formatCurrency(1000, 'USD') === '1.000,00 $', `Expected 1.000,00 $, got ${formatCurrency(1000, 'USD')}`);
+assert(formatNumber(12.5, 1) === '12,5', `Expected 12,5, got ${formatNumber(12.5, 1)}`);
+assert(formatNumber(2.5, 1, 0) === '2,5', `Expected 2,5, got ${formatNumber(2.5, 1, 0)}`);
+assert(formatNumber(35, 1, 0) === '35', `Expected 35, got ${formatNumber(35, 1, 0)}`);
+
+console.log('\n--- TEST 18: next_vacation_day_* (entries, Feierabend NONE, sick override, today) ---');
+// Manual half-day entry on 2026-06-02 (Di) before future trip starting 2026-06-05 (Fr)
+const summaryEntryBeforeTrip = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-06-01',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [{ id: 'vd-e1', profileId: 'user-1', date: '2026-06-02', type: '2' }],
+  trips: [tripFrMoFeierabend], // 2026-06-05 (Fr, NONE) .. 2026-06-08 (Mo, FULL)
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryEntryBeforeTrip.next_trip_start === '2026-06-05', `Expected next_trip_start 2026-06-05, got ${summaryEntryBeforeTrip.next_trip_start}`);
+assert(summaryEntryBeforeTrip.next_vacation_day_date === '2026-06-02', `Expected next_vacation_day_date 2026-06-02, got ${summaryEntryBeforeTrip.next_vacation_day_date}`);
+assert(summaryEntryBeforeTrip.next_vacation_day_days_until === 1, `Expected 1 day until, got ${summaryEntryBeforeTrip.next_vacation_day_days_until}`);
+assert(summaryEntryBeforeTrip.next_vacation_day_source === 'entry', `Expected source entry, got ${summaryEntryBeforeTrip.next_vacation_day_source}`);
+assert(summaryEntryBeforeTrip.next_vacation_day_is_half === true, 'Expected is_half true for manual half-day entry');
+
+// Trip starting Friday with startDayType=NONE skips Fr/Sa/So -> Monday 2026-06-08
+const summaryFeierabendSkip = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-06-01',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [],
+  trips: [tripFrMoFeierabend],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryFeierabendSkip.next_trip_start === '2026-06-05', 'next_trip_start must stay Friday 2026-06-05');
+assert(summaryFeierabendSkip.next_vacation_day_date === '2026-06-08', `Expected Monday 2026-06-08, got ${summaryFeierabendSkip.next_vacation_day_date}`);
+assert(summaryFeierabendSkip.next_vacation_day_days_until === 7, `Expected 7 days until, got ${summaryFeierabendSkip.next_vacation_day_days_until}`);
+assert(summaryFeierabendSkip.next_vacation_day_source === 'trip', `Expected source trip, got ${summaryFeierabendSkip.next_vacation_day_source}`);
+assert(summaryFeierabendSkip.next_vacation_day_is_half === false, 'Expected is_half false');
+
+// Trip day overridden by sick entry K is skipped to the next costing vacation day (Wed 2026-06-03)
+const summarySickSkip = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-06-01',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [{ id: 'vd-sick', profileId: 'user-1', date: '2026-06-02', type: 'K' }],
+  trips: [{ ...tripWithSick, startDate: '2026-06-02', endDate: '2026-06-04' }],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summarySickSkip.next_vacation_day_date === '2026-06-03', `Expected 2026-06-03 after sick override, got ${summarySickSkip.next_vacation_day_date}`);
+
+// Manual vacation day today gives days_until === 0
+const summaryTodayVac = buildApiSummary({
+  profiles: [dummyProfile],
+  year: 2026,
+  today: '2026-06-02',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [{ id: 'vd-today', profileId: 'user-1', date: '2026-06-02', type: 'U' }],
+  trips: [],
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryTodayVac.next_vacation_day_days_until === 0, `Expected 0 days until today, got ${summaryTodayVac.next_vacation_day_days_until}`);
+assert(summaryTodayVac.next_vacation_day_is_half === false, 'Expected full day today');
+
+console.log('\n--- TEST 19: buildPackingApiData (remaining, purchase_items cap, personal my_*, standalone list) ---');
+const manyPurchaseItems = Array.from({ length: 22 }, (_, i) => ({
+  title: `Kauf ${String(i + 1).padStart(2, '0')}`,
+  isPacked: false,
+  needsPurchase: true,
+  isShared: i === 0,
+  assigneeId: i < 2 ? 'part-juergen' : 'part-other',
+  order: i + 1,
+}));
+const tripPackingItems = [
+  { title: 'Reisepass', isPacked: true, needsPurchase: false, isShared: false, assigneeId: 'part-juergen', order: 0 },
+  { title: 'Schon gekauft & gepackt', isPacked: true, needsPurchase: true, isShared: false, assigneeId: 'part-juergen', order: 0 },
+  ...manyPurchaseItems,
+];
+const packingData = buildPackingApiData(
+  [
+    {
+      id: 'pack-trip',
+      tripId: futureTripLater.id,
+      title: 'Packliste Herbsturlaub',
+      startDate: null,
+      endDate: null,
+      trip: {
+        startDate: futureTripLater.startDate,
+        endDate: futureTripLater.endDate,
+        status: futureTripLater.status,
+        profiles: [{ id: umlautProfile.id }],
+      },
+      participants: [
+        { id: 'part-juergen', profileId: umlautProfile.id },
+        { id: 'part-other', profileId: 'user-other' },
+      ],
+      items: tripPackingItems,
+    },
+    {
+      id: 'pack-standalone',
+      tripId: null,
+      title: 'Wochenendtrip Tasche',
+      startDate: '2026-07-10',
+      endDate: '2026-07-12',
+      trip: null,
+      participants: [{ id: 'part-s-juergen', profileId: umlautProfile.id }],
+      items: [
+        { title: 'Zahnbürste', isPacked: true, needsPurchase: false, isShared: false, assigneeId: 'part-s-juergen', order: 1 },
+        { title: 'Ladekabel', isPacked: false, needsPurchase: true, isShared: false, assigneeId: 'part-s-juergen', order: 2 },
+      ],
+    },
+  ],
+  '2026-07-05',
+  new Set([umlautProfile.id])
+);
+const richPackingSummary = buildApiSummary({
+  profiles: [umlautProfile],
+  year: 2026,
+  today: '2026-07-05',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [],
+  trips: [activeTripNow, futureTripLater],
+  holidaysByState: { NW: {} },
+  packingByTripId: packingData.packingByTripId,
+  packingByTripIdAndProfile: packingData.packingByTripIdAndProfile,
+  nextPackingList: packingData.nextPackingList,
+  nextPackingListByProfile: packingData.nextPackingListByProfile,
+  options: baseSummaryOptions(['trips', 'packing']),
+});
+assert(richPackingSummary.next_trip_packing?.id === 'pack-trip', 'Expected pack-trip as next_trip_packing');
+assert(richPackingSummary.next_trip_packing?.remaining_items === 22, `Expected 22 remaining, got ${richPackingSummary.next_trip_packing?.remaining_items}`);
+assert(richPackingSummary.next_trip_packing?.purchase_items.length === 20, `Expected purchase_items capped at 20, got ${richPackingSummary.next_trip_packing?.purchase_items.length}`);
+assert(richPackingSummary.next_trip_packing?.purchase_items[0] === 'Kauf 01', `Expected Kauf 01 first, got ${richPackingSummary.next_trip_packing?.purchase_items[0]}`);
+const myTripPack = richPackingSummary.by_profile.juergen_mueller.next_trip_packing;
+assert(myTripPack?.my_total_items === 4, `Expected my_total_items 4, got ${myTripPack?.my_total_items}`);
+assert(myTripPack?.my_packed_items === 2, `Expected my_packed_items 2, got ${myTripPack?.my_packed_items}`);
+assert(myTripPack?.my_remaining_items === 2, `Expected my_remaining_items 2, got ${myTripPack?.my_remaining_items}`);
+assert(myTripPack?.my_percent === 50, `Expected my_percent 50, got ${myTripPack?.my_percent}`);
+assert(myTripPack?.my_needs_purchase === 3, `Expected my_needs_purchase 3, got ${myTripPack?.my_needs_purchase}`);
+assert(myTripPack?.my_purchase_items.length === 2 && myTripPack.my_purchase_items[0] === 'Kauf 01', `Unexpected my_purchase_items: ${JSON.stringify(myTripPack?.my_purchase_items)}`);
+assert(richPackingSummary.next_packing_list?.id === 'pack-standalone', 'Expected standalone list as next_packing_list');
+assert(richPackingSummary.next_packing_list?.trip_id === null, 'Expected trip_id null on standalone list');
+assert(richPackingSummary.next_packing_list?.days_until === 5, `Expected 5 days_until on standalone list, got ${richPackingSummary.next_packing_list?.days_until}`);
+assert(richPackingSummary.next_packing_list?.is_active === false, 'Expected is_active false');
+assert(richPackingSummary.by_profile.juergen_mueller.next_packing_list?.my_remaining_items === 1, 'Expected 1 remaining personal item on standalone list');
+assert(summaryPrivacy.next_packing_list === undefined, 'next_packing_list must be omitted without include=packing');
+
+console.log('\n--- TEST 20: Multi-profile next_vacation_day_* aggregation ---');
+const profileTwo: Profile = { ...dummyProfile, id: 'user-2', name: 'Sarah Schmidt' };
+const summaryMultiVacDay = buildApiSummary({
+  profiles: [dummyProfile, profileTwo],
+  year: 2026,
+  today: '2026-06-01',
+  currentYear: 2026,
+  timeZone: 'Europe/Berlin',
+  overrides: [],
+  entries: [{ id: 'm-e1', profileId: 'user-1', date: '2026-06-08', type: '2' }],
+  trips: [{ ...tripFrMoFeierabend, id: 'm-t1', profiles: [{ id: 'user-2' }] }], // Monday 2026-06-08 FULL
+  holidaysByState: { NW: {} },
+  options: baseSummaryOptions(),
+});
+assert(summaryMultiVacDay.next_vacation_day_date === '2026-06-08', `Expected 2026-06-08, got ${summaryMultiVacDay.next_vacation_day_date}`);
+assert(summaryMultiVacDay.next_vacation_day_source === 'trip', `Expected trip to win tie, got ${summaryMultiVacDay.next_vacation_day_source}`);
+assert(summaryMultiVacDay.next_vacation_day_is_half === false, 'Expected false when at least one profile has a full day');
+assert(summaryMultiVacDay.next_vacation_day_profiles.length === 2, `Expected 2 tied profiles, got ${JSON.stringify(summaryMultiVacDay.next_vacation_day_profiles)}`);
+
+console.log('\n🎉 ALL 20 TRIP, API SUMMARY & FORMAT TESTS PASSED PERFECTLY! 🎉\n');

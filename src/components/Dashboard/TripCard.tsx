@@ -6,6 +6,7 @@ import AvatarGroup from "@/components/ui/AvatarGroup"
 import { Calendar } from "lucide-react"
 import { format, parseISO, isValid } from "date-fns"
 import { getTripTimeState } from "@/lib/dateUtils"
+import { formatNumber } from "@/lib/budgetUtils"
 
 interface TripCardProps {
   trip: Trip
@@ -56,7 +57,7 @@ export default function TripCard({ trip, onClick }: TripCardProps) {
 
   // Duration text
   const durationText = trip.isHalfDay 
-    ? (trip.duration === 1 ? "0.5 Tag" : `${trip.duration * 0.5} Tage`)
+    ? (trip.duration === 1 ? "0,5 Tag" : `${formatNumber(trip.duration * 0.5, 1, 0)} Tage`)
     : `${trip.duration} ${trip.duration === 1 ? 'Tag' : 'Tage'}`
 
   // Day type info string

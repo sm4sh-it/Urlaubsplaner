@@ -34,16 +34,37 @@ export function isSettlementExpense(expense: BudgetExpense, categories?: BudgetC
 }
 
 /**
- * Formatiert Beträge standardkonform im de-DE Format mit Währungssymbol
+ * Formatiert Zahlen standardkonform im de-DE Format (Tausenderpunkt, Dezimalkomma, z. B. 1.000,00)
+ */
+export function formatNumber(
+  value: number | null | undefined,
+  fractionDigits: number = 2,
+  minFractionDigits: number = fractionDigits
+): string {
+  const raw = value ?? 0
+  const val = Number.isNaN(raw) || Object.is(raw, -0) ? 0 : raw
+  return new Intl.NumberFormat("de-DE", {
+    minimumFractionDigits: minFractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(val)
+}
+
+/**
+ * Formatiert Beträge standardkonform im de-DE Format mit Tausenderpunkt, Komma-Cents & Währungssymbol (z. B. 1.000,00 €)
  */
 export function formatCurrency(amount: number | null | undefined, currency: string = "EUR"): string {
-  const val = amount ?? 0
-  const symbol = currency === "EUR" ? "€" : currency === "USD" ? "$" : currency === "GBP" ? "£" : currency === "CHF" ? "CHF" : currency
-  
-  return new Intl.NumberFormat("de-DE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(val) + " " + symbol
+  const symbol =
+    currency === "EUR"
+      ? "€"
+      : currency === "USD"
+      ? "$"
+      : currency === "GBP"
+      ? "£"
+      : currency === "CHF"
+      ? "CHF"
+      : currency
+
+  return `${formatNumber(amount, 2)} ${symbol}`
 }
 
 /**

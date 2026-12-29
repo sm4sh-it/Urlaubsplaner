@@ -2,11 +2,13 @@ import type { CalendarEntry, Profile, ProfileYearOverride, Trip } from "@/types"
 import { getProfileStatsForYear } from "@/lib/profileUtils"
 import { getTripDayVacationCost, isVacationCostingDay, tripOverlapsYear } from "@/lib/tripUtils"
 import { calculateHolidayEfficiency } from "@/lib/statisticsUtils"
+import { calculatePackingStats } from "@/lib/packingUtils"
 
 export const DEFAULT_TIME_ZONE = "Europe/Berlin"
 export const DEFAULT_TRIP_STATUSES = ["Gebucht", "In Planung"] as const
 export const DEFAULT_TRIP_TYPES = ["Urlaub"] as const
 export const VALID_INCLUDE_TOKENS = ["trips", "vacations", "stats", "sick", "costs", "packing"] as const
+export const MAX_API_PURCHASE_ITEMS = 20
 
 const LEAVE_ACCOUNTING_STATUSES = ["In Planung", "Gebucht", "Abgeschlossen"]
 const BRIDGE_DAY_TRIP_TYPES = [
@@ -64,9 +66,76 @@ export interface PackingSummary {
   title: string
   total_items: number
   packed_items: number
+  remaining_items: number
   percent: number
   needs_purchase: number
   unassigned_shared: number
+  purchase_items: string[]
+}
+
+export interface PackingSummaryInput {
+  id: string
+  title: string
+  total_items: number
+  packed_items: number
+  remaining_items?: number
+  percent: number
+  needs_purchase: number
+  unassigned_shared: number
+  purchase_items?: string[]
+}
+
+export interface PersonalPackingStats {
+  my_total_items: number
+  my_packed_items: number
+  my_remaining_items: number
+  my_percent: number
+  my_needs_purchase: number
+  my_purchase_items: string[]
+}
+
+export interface ProfilePackingSummary extends PackingSummary, PersonalPackingStats {}
+
+export interface NextPackingListSummary extends PackingSummary {
+  trip_id: string | null
+  start_date: string | null
+  end_date: string | null
+  days_until: number | null
+  is_active: boolean
+}
+
+export interface ProfileNextPackingListSummary extends NextPackingListSummary, PersonalPackingStats {}
+
+export interface RawPackingItemInput {
+  title: string
+  isPacked: boolean
+  needsPurchase: boolean
+  isShared: boolean
+  assigneeId: string | null
+  order: number
+}
+
+export interface RawPackingListInput {
+  id: string
+  tripId: string | null
+  title: string
+  startDate: string | null
+  endDate: string | null
+  trip?: {
+    startDate: string
+    endDate: string
+    status?: string
+    profiles: { id: string }[]
+  } | null
+  participants: { id: string; profileId: string | null }[]
+  items: RawPackingItemInput[]
+}
+
+export interface PackingApiData {
+  packingByTripId: Record<string, PackingSummary>
+  packingByTripIdAndProfile: Record<string, Record<string, PersonalPackingStats>>
+  nextPackingList: NextPackingListSummary | null
+  nextPackingListByProfile: Record<string, ProfileNextPackingListSummary>
 }
 
 export interface TripSummaryItem {
@@ -105,9 +174,14 @@ export interface ProfileSummary {
   next_trip_duration_days: number | null
   next_trip_status: string | null
   next_trip_location: string | null
+  next_vacation_day_date: string | null
+  next_vacation_day_days_until: number | null
+  next_vacation_day_source: "trip" | "entry" | null
+  next_vacation_day_is_half: boolean | null
   next_trip_budget?: number | null
   next_trip_cost?: number | null
-  next_trip_packing?: PackingSummary | null
+  next_trip_packing?: ProfilePackingSummary | null
+  next_packing_list?: ProfileNextPackingListSummary | null
   leave_total: number
   leave_effective_total: number
   leave_taken: number
@@ -155,9 +229,15 @@ export interface ApiSummaryResponse {
   next_trip_status: string | null
   next_trip_location: string | null
   next_trip_profiles: string[]
+  next_vacation_day_date: string | null
+  next_vacation_day_days_until: number | null
+  next_vacation_day_source: "trip" | "entry" | null
+  next_vacation_day_is_half: boolean | null
+  next_vacation_day_profiles: string[]
   next_trip_budget?: number | null
   next_trip_cost?: number | null
   next_trip_packing?: PackingSummary | null
+  next_packing_list?: NextPackingListSummary | null
   leave_total: number
   leave_effective_total: number
   leave_taken: number
@@ -519,6 +599,261 @@ function calculateOptionalYearStats(
   }
 }
 
+function emptyPersonalPackingStats(): PersonalPackingStats {
+  return {
+    my_total_items: 0,
+    my_packed_items: 0,
+    my_remaining_items: 0,
+    my_percent: 0,
+    my_needs_purchase: 0,
+    my_purchase_items: [],
+  }
+}
+
+function normalizePackingSummary(input: PackingSummaryInput): PackingSummary {
+  return {
+    id: input.id,
+    title: input.title,
+    total_items: input.total_items,
+    packed_items: input.packed_items,
+    remaining_items: input.remaining_items ?? Math.max(0, input.total_items - input.packed_items),
+    percent: input.percent,
+    needs_purchase: input.needs_purchase,
+    unassigned_shared: input.unassigned_shared,
+    purchase_items: input.purchase_items ? [...input.purchase_items] : [],
+  }
+}
+
+function collectPurchaseItemTitles(items: RawPackingItemInput[]): string[] {
+  return items
+    .filter(item => item.needsPurchase && !item.isPacked)
+    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title))
+    .map(item => item.title.trim())
+    .filter(Boolean)
+    .slice(0, MAX_API_PURCHASE_ITEMS)
+}
+
+function buildPersonalPackingStats(items: RawPackingItemInput[]): PersonalPackingStats {
+  const stats = calculatePackingStats(items)
+  return {
+    my_total_items: stats.total,
+    my_packed_items: stats.packed,
+    my_remaining_items: Math.max(0, stats.total - stats.packed),
+    my_percent: stats.percent,
+    my_needs_purchase: stats.needsPurchase,
+    my_purchase_items: collectPurchaseItemTitles(items),
+  }
+}
+
+export function buildPackingApiData(
+  packingLists: RawPackingListInput[],
+  today: string,
+  selectedProfileIds: Set<string>
+): PackingApiData {
+  const packingByTripId: Record<string, PackingSummary> = {}
+  const packingByTripIdAndProfile: Record<string, Record<string, PersonalPackingStats>> = {}
+
+  interface UpcomingPackingCandidate {
+    sortStart: string
+    sortEnd: string
+    summary: NextPackingListSummary
+    associatedProfileIds: Set<string>
+    personalByProfile: Record<string, PersonalPackingStats>
+  }
+
+  const upcomingCandidates: UpcomingPackingCandidate[] = []
+
+  for (const pl of packingLists) {
+    const overall = calculatePackingStats(pl.items)
+    const packingSummary: PackingSummary = {
+      id: pl.id,
+      title: pl.title,
+      total_items: overall.total,
+      packed_items: overall.packed,
+      remaining_items: Math.max(0, overall.total - overall.packed),
+      percent: overall.percent,
+      needs_purchase: overall.needsPurchase,
+      unassigned_shared: overall.unassignedShared,
+      purchase_items: collectPurchaseItemTitles(pl.items),
+    }
+
+    const participantIdsByProfileId = new Map<string, Set<string>>()
+    for (const participant of pl.participants) {
+      if (!participant.profileId || participant.profileId === "ALLE_FERIEN") continue
+      let set = participantIdsByProfileId.get(participant.profileId)
+      if (!set) {
+        set = new Set<string>()
+        participantIdsByProfileId.set(participant.profileId, set)
+      }
+      set.add(participant.id)
+    }
+
+    const personalByProfile: Record<string, PersonalPackingStats> = {}
+    for (const [profileId, participantIds] of participantIdsByProfileId.entries()) {
+      const assignedItems = pl.items.filter(
+        item => item.assigneeId !== null && participantIds.has(item.assigneeId)
+      )
+      personalByProfile[profileId] = buildPersonalPackingStats(assignedItems)
+    }
+
+    if (pl.tripId) {
+      packingByTripId[pl.tripId] = packingSummary
+      packingByTripIdAndProfile[pl.tripId] = personalByProfile
+    }
+
+    const effectiveStart = pl.trip?.startDate ?? pl.startDate ?? null
+    const effectiveEnd = pl.trip?.endDate ?? pl.endDate ?? effectiveStart
+    if (!effectiveEnd || effectiveEnd < today) continue
+
+    const associatedProfileIds = new Set<string>()
+    for (const profileId of participantIdsByProfileId.keys()) {
+      associatedProfileIds.add(profileId)
+    }
+    if (pl.trip) {
+      for (const p of pl.trip.profiles) {
+        if (p.id && p.id !== "ALLE_FERIEN") {
+          associatedProfileIds.add(p.id)
+        }
+      }
+    }
+
+    const isActive = Boolean(effectiveStart && effectiveStart <= today && effectiveEnd >= today)
+    const daysUntil = effectiveStart ? Math.max(0, daysBetween(today, effectiveStart)) : null
+
+    upcomingCandidates.push({
+      sortStart: effectiveStart ?? effectiveEnd,
+      sortEnd: effectiveEnd,
+      summary: {
+        ...packingSummary,
+        trip_id: pl.tripId,
+        start_date: effectiveStart,
+        end_date: effectiveEnd,
+        days_until: daysUntil,
+        is_active: isActive,
+      },
+      associatedProfileIds,
+      personalByProfile,
+    })
+  }
+
+  upcomingCandidates.sort(
+    (a, b) => a.sortStart.localeCompare(b.sortStart) || a.sortEnd.localeCompare(b.sortEnd)
+  )
+
+  const topCandidate =
+    upcomingCandidates.find(
+      c =>
+        c.associatedProfileIds.size === 0 ||
+        Array.from(c.associatedProfileIds).some(id => selectedProfileIds.has(id))
+    ) ?? null
+
+  const nextPackingListByProfile: Record<string, ProfileNextPackingListSummary> = {}
+  for (const profileId of selectedProfileIds) {
+    const candidate = upcomingCandidates.find(c => c.associatedProfileIds.has(profileId))
+    if (!candidate) continue
+    const personal = candidate.personalByProfile[profileId] ?? emptyPersonalPackingStats()
+    nextPackingListByProfile[profileId] = {
+      ...candidate.summary,
+      purchase_items: [...candidate.summary.purchase_items],
+      ...personal,
+      my_purchase_items: [...personal.my_purchase_items],
+    }
+  }
+
+  return {
+    packingByTripId,
+    packingByTripIdAndProfile,
+    nextPackingList: topCandidate ? topCandidate.summary : null,
+    nextPackingListByProfile,
+  }
+}
+
+export function findNextVacationDay(params: {
+  profile: Profile
+  today: string
+  entries: CalendarEntry[]
+  trips: Trip[]
+  holidays: Record<string, string>
+  tripStatuses: string[]
+}): { date: string; days_until: number; source: "trip" | "entry"; is_half: boolean } | null {
+  const { profile, today, entries, trips, holidays, tripStatuses } = params
+
+  let bestEntry: { date: string; is_half: boolean } | null = null
+  const entryCandidates = entries
+    .filter(e => e.profileId === profile.id && e.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+
+  for (const entry of entryCandidates) {
+    const parts = entry.type.split(",")
+    const hasFull = parts.includes("U")
+    const hasHalf = parts.includes("2")
+    if (!hasFull && !hasHalf) continue
+    if (!isVacationCostingDay(entry.date, profile, holidays)) continue
+    bestEntry = { date: entry.date, is_half: !hasFull && hasHalf }
+    break
+  }
+
+  let bestTrip: { date: string; is_half: boolean } | null = null
+  const tripCandidates = trips
+    .filter(
+      t =>
+        t.profiles.some(p => p.id === profile.id) &&
+        tripStatuses.includes(t.status) &&
+        t.type === "Urlaub" &&
+        t.endDate >= today
+    )
+    .sort(compareTrips)
+
+  for (const trip of tripCandidates) {
+    if (bestTrip && trip.startDate > bestTrip.date) break
+    const scanStart = trip.startDate >= today ? trip.startDate : today
+    const start = new Date(parseIsoUtc(scanStart))
+    const end = new Date(parseIsoUtc(trip.endDate))
+    for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+      const dateStr = formatUtcDate(d)
+      if (bestTrip && dateStr >= bestTrip.date) break
+      const dayCost = getTripDayVacationCost(trip, dateStr, profile, holidays, entries)
+      if (dayCost > 0) {
+        bestTrip = { date: dateStr, is_half: dayCost === 0.5 }
+        break
+      }
+    }
+  }
+
+  if (!bestEntry && !bestTrip) return null
+
+  if (bestEntry && bestTrip) {
+    if (bestEntry.date === bestTrip.date) {
+      return {
+        date: bestTrip.date,
+        days_until: daysBetween(today, bestTrip.date),
+        source: "trip",
+        is_half: bestEntry.is_half && bestTrip.is_half,
+      }
+    }
+    const chosen =
+      bestEntry.date < bestTrip.date
+        ? { ...bestEntry, source: "entry" as const }
+        : { ...bestTrip, source: "trip" as const }
+    return {
+      date: chosen.date,
+      days_until: daysBetween(today, chosen.date),
+      source: chosen.source,
+      is_half: chosen.is_half,
+    }
+  }
+
+  const only = bestTrip
+    ? { ...bestTrip, source: "trip" as const }
+    : { ...(bestEntry as { date: string; is_half: boolean }), source: "entry" as const }
+  return {
+    date: only.date,
+    days_until: daysBetween(today, only.date),
+    source: only.source,
+    is_half: only.is_half,
+  }
+}
+
 export interface CalculateProfileSummaryParams {
   profile: Profile
   slug: string
@@ -530,7 +865,9 @@ export interface CalculateProfileSummaryParams {
   trips: Trip[]
   holidays: Record<string, string>
   schoolVacations: SchoolVacationItem[]
-  packingByTripId?: Record<string, PackingSummary>
+  packingByTripId?: Record<string, PackingSummaryInput>
+  packingByTripIdAndProfile?: Record<string, Record<string, PersonalPackingStats>>
+  nextPackingListByProfile?: Record<string, ProfileNextPackingListSummary>
   options: SummaryOptions
 }
 
@@ -546,6 +883,8 @@ export function calculateProfileSummary({
   holidays,
   schoolVacations,
   packingByTripId = {},
+  packingByTripIdAndProfile = {},
+  nextPackingListByProfile = {},
   options,
 }: CalculateProfileSummaryParams): ProfileSummary {
   const yearStr = String(year)
@@ -563,6 +902,14 @@ export function calculateProfileSummary({
 
   const currentTrip = matchingTrips.find(t => t.startDate <= today && t.endDate >= today) ?? null
   const nextTrip = matchingTrips.find(t => t.startDate >= today) ?? null
+  const nextVacationDay = findNextVacationDay({
+    profile,
+    today,
+    entries,
+    trips,
+    holidays,
+    tripStatuses: options.tripStatuses,
+  })
 
   const hasManualVacationToday = entries.some(
     e =>
@@ -697,6 +1044,10 @@ export function calculateProfileSummary({
     next_trip_duration_days: nextTrip ? getTripDurationDays(nextTrip) : null,
     next_trip_status: nextTrip?.status ?? null,
     next_trip_location: nextTrip ? formatTripLocation(nextTrip) : null,
+    next_vacation_day_date: nextVacationDay?.date ?? null,
+    next_vacation_day_days_until: nextVacationDay?.days_until ?? null,
+    next_vacation_day_source: nextVacationDay?.source ?? null,
+    next_vacation_day_is_half: nextVacationDay?.is_half ?? null,
     leave_total: leaveTotal,
     leave_effective_total: leaveEffectiveTotal,
     leave_taken: leaveTaken,
@@ -723,7 +1074,19 @@ export function calculateProfileSummary({
   }
 
   if (options.include.has("packing")) {
-    summary.next_trip_packing = nextTrip ? (packingByTripId[nextTrip.id] ?? null) : null
+    const rawTripPacking = nextTrip ? packingByTripId[nextTrip.id] : undefined
+    if (nextTrip && rawTripPacking) {
+      const normalized = normalizePackingSummary(rawTripPacking)
+      const personal = packingByTripIdAndProfile[nextTrip.id]?.[profile.id] ?? emptyPersonalPackingStats()
+      summary.next_trip_packing = {
+        ...normalized,
+        ...personal,
+        my_purchase_items: [...personal.my_purchase_items],
+      }
+    } else {
+      summary.next_trip_packing = null
+    }
+    summary.next_packing_list = nextPackingListByProfile[profile.id] ?? null
   }
 
   if (options.include.has("sick")) {
@@ -767,7 +1130,10 @@ export interface BuildApiSummaryParams {
   trips: Trip[]
   holidaysByState: Record<string, Record<string, string>>
   schoolVacationsByState?: Record<string, SchoolVacationItem[]>
-  packingByTripId?: Record<string, PackingSummary>
+  packingByTripId?: Record<string, PackingSummaryInput>
+  packingByTripIdAndProfile?: Record<string, Record<string, PersonalPackingStats>>
+  nextPackingList?: NextPackingListSummary | null
+  nextPackingListByProfile?: Record<string, ProfileNextPackingListSummary>
   options: SummaryOptions
 }
 
@@ -785,6 +1151,9 @@ export function buildApiSummary({
   holidaysByState,
   schoolVacationsByState = {},
   packingByTripId = {},
+  packingByTripIdAndProfile = {},
+  nextPackingList = null,
+  nextPackingListByProfile = {},
   options,
 }: BuildApiSummaryParams): ApiSummaryResponse {
   const realProfiles = profiles.filter(p => p.id !== "ALLE_FERIEN")
@@ -812,6 +1181,8 @@ export function buildApiSummary({
       holidays,
       schoolVacations,
       packingByTripId,
+      packingByTripIdAndProfile,
+      nextPackingListByProfile,
       options,
     })
 
@@ -871,6 +1242,25 @@ export function buildApiSummary({
     .sort((a, b) => (a.next_holiday_date as string).localeCompare(b.next_holiday_date as string))
   const earliestHoliday = holidayCandidates[0] ?? null
 
+  const vacationDayCandidates = profileSummaries
+    .filter(p => p.next_vacation_day_date !== null)
+    .sort((a, b) => (a.next_vacation_day_date as string).localeCompare(b.next_vacation_day_date as string))
+  const earliestVacationDayDate = vacationDayCandidates[0]?.next_vacation_day_date ?? null
+  const tiedVacationDays = earliestVacationDayDate
+    ? vacationDayCandidates.filter(p => p.next_vacation_day_date === earliestVacationDayDate)
+    : []
+  const nextVacationDaySource: "trip" | "entry" | null =
+    tiedVacationDays.length > 0
+      ? tiedVacationDays.some(p => p.next_vacation_day_source === "trip")
+        ? "trip"
+        : "entry"
+      : null
+  const nextVacationDayIsHalf: boolean | null =
+    tiedVacationDays.length > 0
+      ? tiedVacationDays.every(p => p.next_vacation_day_is_half === true)
+      : null
+  const nextVacationDayProfiles = tiedVacationDays.map(p => p.name)
+
   const efficiencyExtraDays = round2(
     profileSummaries.reduce((sum, p) => sum + p.holiday_efficiency_extra_days, 0)
   )
@@ -902,6 +1292,11 @@ export function buildApiSummary({
     next_trip_status: nextTrip?.status ?? null,
     next_trip_location: nextTrip ? formatTripLocation(nextTrip) : null,
     next_trip_profiles: getTripProfileNames(nextTrip),
+    next_vacation_day_date: earliestVacationDayDate,
+    next_vacation_day_days_until: earliestVacationDayDate ? daysBetween(today, earliestVacationDayDate) : null,
+    next_vacation_day_source: nextVacationDaySource,
+    next_vacation_day_is_half: nextVacationDayIsHalf,
+    next_vacation_day_profiles: nextVacationDayProfiles,
     leave_total: leaveTotal,
     leave_effective_total: leaveEffectiveTotal,
     leave_taken: leaveTaken,
@@ -930,7 +1325,11 @@ export function buildApiSummary({
   }
 
   if (options.include.has("packing")) {
-    response.next_trip_packing = nextTrip ? (packingByTripId[nextTrip.id] ?? null) : null
+    response.next_trip_packing =
+      nextTrip && packingByTripId[nextTrip.id]
+        ? normalizePackingSummary(packingByTripId[nextTrip.id])
+        : null
+    response.next_packing_list = nextPackingList
   }
 
   if (options.include.has("trips")) {
@@ -958,7 +1357,9 @@ export function buildApiSummary({
           item.cost = t.cost ?? null
         }
         if (includePacking) {
-          item.packing = packingByTripId[t.id] ?? null
+          item.packing = packingByTripId[t.id]
+            ? normalizePackingSummary(packingByTripId[t.id])
+            : null
         }
         return item
       })

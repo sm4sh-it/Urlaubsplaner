@@ -13,6 +13,7 @@ import {
 import AvatarGroup from "@/components/ui/AvatarGroup"
 import EmptyState from "@/components/ui/EmptyState"
 import { getLocalTodayStr } from "@/lib/dateUtils"
+import { formatCurrency, formatNumber } from "@/lib/budgetUtils"
 
 export default function ArchiveClient() {
   const trips = useStore((state) => state.trips)
@@ -230,10 +231,10 @@ export default function ArchiveClient() {
           }}
         />
       ) : (
-        <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl shadow-xs overflow-hidden">
+        <div className="data-table-card shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm text-slate-600 dark:text-slate-300 border-collapse">
-              <thead className="bg-slate-50/90 dark:bg-[#070c12]/70 border-b border-slate-200/80 dark:border-white/10 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <thead className="data-table-head">
                 <tr>
                   <th className="py-3 pl-4 sm:pl-5 pr-3 font-semibold">Reise</th>
                   <th className="py-3 px-3 font-semibold">Land / Ort</th>
@@ -272,7 +273,7 @@ export default function ArchiveClient() {
                           handleOpenEdit(trip)
                         }
                       }}
-                      className="hover:bg-slate-50/90 dark:hover:bg-brand-500/[0.05] cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/60"
+                      className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/60"
                     >
                       {/* Title & Notes */}
                       <td className="py-3.5 pl-4 sm:pl-5 pr-3">
@@ -313,8 +314,8 @@ export default function ArchiveClient() {
                         <div className="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-300 mt-0.5">
                           {trip.isHalfDay
                             ? trip.duration === 1
-                              ? "0.5 Tag"
-                              : `${trip.duration * 0.5} Tage`
+                              ? "0,5 Tag"
+                              : `${formatNumber(trip.duration * 0.5, 1, 0)} Tage`
                             : `${trip.duration} ${trip.duration === 1 ? "Tag" : "Tage"}`}
                         </div>
                       </td>
@@ -344,11 +345,11 @@ export default function ArchiveClient() {
                       {/* Kosten */}
                       <td className="py-3.5 px-3 text-right whitespace-nowrap">
                         <div className="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100">
-                          {trip.cost != null && trip.cost > 0 ? `${trip.cost.toFixed(2)} €` : "-"}
+                          {trip.cost != null && trip.cost > 0 ? formatCurrency(trip.cost) : "-"}
                         </div>
                         {trip.budget != null && trip.budget > 0 && (
                           <div className="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            Limit: {trip.budget.toFixed(0)} €
+                            Limit: {formatCurrency(trip.budget)}
                           </div>
                         )}
                       </td>

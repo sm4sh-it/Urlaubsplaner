@@ -85,7 +85,7 @@ export default async function StatisticsPage() {
           <BridgeDaysWidget />
           
           {/* Urlaubsverteilung über die Jahre (spans 2 rows in column 4) */}
-          <div className="xl:col-span-1 xl:row-span-2 w-full flex flex-col min-w-0">
+          <div className="sm:row-span-2 xl:col-span-1 w-full flex flex-col min-w-0">
             <HistoricalDistributionGraph />
           </div>
 

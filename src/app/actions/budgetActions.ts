@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { DEFAULT_BUDGET_CATEGORIES, calculateTotalExpenses } from "@/lib/budgetUtils"
+import { DEFAULT_BUDGET_CATEGORIES, calculateTotalExpenses, formatCurrency } from "@/lib/budgetUtils"
 import { z } from "zod"
 
 // --- Zod Validation Schemas ---
@@ -525,13 +525,13 @@ export async function syncTripCostWithBudget(budgetId: string) {
     revalidatePath("/statistics")
     revalidatePath(`/budget/${budgetId}`)
 
-    const budgetMsg = budget.totalBudget ? ` & Budgetlimit (${budget.totalBudget.toFixed(2)} €)` : ""
+    const budgetMsg = budget.totalBudget ? ` & Budgetlimit (${formatCurrency(budget.totalBudget, budget.currency)})` : ""
 
     return {
       success: true,
       totalCost,
       totalBudget: budget.totalBudget,
-      message: `Tatsächliche Kosten (${totalCost.toFixed(2)} €)${budgetMsg} erfolgreich in die verknüpfte Reise übertragen!`,
+      message: `Tatsächliche Kosten (${formatCurrency(totalCost, budget.currency)})${budgetMsg} erfolgreich in die verknüpfte Reise übertragen!`,
     }
   } catch (error: any) {
     console.error("Fehler beim Synchronisieren der Reisekosten:", error)

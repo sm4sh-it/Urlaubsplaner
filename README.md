@@ -201,10 +201,11 @@ GET /api/v1/summary
 - Bleibt `API_KEY` leer und `AUTH_ENABLED=true`, liefert der Endpunkt sicherheitshalber `HTTP 503` (deaktiviert).
 
 ### Antwort & Parameter
-- **Standardantwort (datenschutzfreundlich):** Urlaubsstatus, aktueller und nächster Trip, Resturlaub, Verfallswarnung, nächster Feiertag sowie Effizienzkennzahlen pro Profil (`profiles`, `by_profile`).
-- **Optionale Blöcke (`?include=`):** Kommagetrennte Liste aus `trips`, `vacations`, `stats`, `sick`, `costs` und `packing` (inkl. Packlisten-Fortschritt).
+- **Standardantwort (datenschutzfreundlich):** Urlaubsstatus, nächster Urlaubstag (`next_vacation_day_*`, kombiniert aus Kalender und Reisen), aktuelle und nächste Reise (`next_trip_*`), Resturlaub, Verfallswarnung, nächster Feiertag sowie Effizienzkennzahlen pro Profil (`profiles`, `by_profile`).
+- **Optionale Blöcke (`?include=`):** Kommagetrennte Liste aus `trips`, `vacations`, `stats`, `sick`, `costs` und `packing` (inkl. `next_packing_list`, `purchase_items` und persönlichem Packfortschritt `my_*` pro Profil).
 - **Filter:** `?profile=<slug>` (Slug, ID oder Name), `?year=<YYYY>`, `?limit=1..20`, `?statuses=...`, `?types=...` und `?expiryWarningDays=0..365`.
 - **Umgebungsvariablen:** `TZ` (Standard `Europe/Berlin`) für tagesgenaue Countdowns sowie optional `API_CORS_ORIGIN` für direkte Browser-Zugriffe.
+- **Vollständige Referenz:** Alle Feldnamen, Typen, Profil-Slug-Regeln, Statuscodes sowie Vorlagen für Homepage und Home Assistant findest du in [docs/API.md](docs/API.md).
 
 Beispielaufruf:
 ```bash

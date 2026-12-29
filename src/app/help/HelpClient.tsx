@@ -5,7 +5,9 @@ import Link from "next/link"
 import {
   ArrowRight,
   Backpack,
+  Check,
   ChevronDown,
+  Copy,
   Hand,
   Luggage,
   Search,
@@ -16,6 +18,8 @@ import {
 } from "lucide-react"
 import Kbd from "@/components/ui/Kbd"
 import EmptyState from "@/components/ui/EmptyState"
+import { useStore } from "@/store/useStore"
+import { buildUniqueProfileSlugs } from "@/lib/apiSummary"
 
 interface TocItem {
   id: string
@@ -95,7 +99,89 @@ const TOC_ITEMS: TocItem[] = [
     id: "system",
     label: "Technik & API",
     keywords:
-      "technik system passwortschutz auth_enabled app_password docker env api api_key bearer x-api-key home assistant smart mirror widget dashboard summary json cors zeitzone tz include trips vacations stats sick costs packing slug",
+      "technik system passwortschutz auth_enabled app_password docker env api api_key bearer x-api-key home assistant smart mirror widget dashboard homepage rest summary json cors zeitzone tz include trips vacations stats sick costs packing slug by_profile next_vacation_day next_trip current_trip is_on_vacation leave_remaining carryover carryover_at_risk carryover_expired holiday_efficiency purchase_items next_packing_list my_percent work_days_net bridge_days_used countdown urlaubstag reisen",
+  },
+]
+
+interface ApiFieldRow {
+  fields: string
+  scope: string
+  description: string
+  keywords: string
+}
+
+const API_FIELD_ROWS: ApiFieldRow[] = [
+  {
+    fields: "is_on_vacation, current_trip_title, current_trip_days_remaining",
+    scope: "Standard",
+    description: "Zeigt, ob heute Urlaub ist, und zählt die Resttage einer laufenden Reise.",
+    keywords: "status aktiv heute laufend reise urlaub",
+  },
+  {
+    fields: "next_vacation_day_date, next_vacation_day_days_until, next_vacation_day_source, next_vacation_day_is_half",
+    scope: "Standard",
+    description: "Countdown bis zum nächsten echten Urlaubstag (einzelne U/2-Einträge und Reisen kombiniert, ohne Feierabend-Randtage).",
+    keywords: "nächster urlaubstag countdown eintrag halber tag",
+  },
+  {
+    fields: "next_trip_title, next_trip_start, next_trip_end, next_trip_days_until, next_trip_duration_days, next_trip_location",
+    scope: "Standard",
+    description: "Countdown und Eckdaten bis zur nächsten angelegten Reise (nur Trip-Einträge).",
+    keywords: "nächste reise countdown ort status dauer",
+  },
+  {
+    fields: "leave_total, leave_effective_total, leave_taken, leave_planned_future, leave_remaining",
+    scope: "Standard",
+    description: "Urlaubskonto getrennt nach bisher genommen, zukünftig verplant und noch frei verfügbar.",
+    keywords: "resturlaub anspruch genommen geplant verfügbar",
+  },
+  {
+    fields: "carryover_total, carryover_at_risk, carryover_expired, carryover_expiry_date, carryover_warning_active",
+    scope: "Standard",
+    description: "Resturlaub-Übertrag mit sauberer Trennung zwischen noch rettbar (vor Stichtag) und bereits verfallen.",
+    keywords: "verfall übertrag stichtag warnung reminder",
+  },
+  {
+    fields: "next_holiday_name, next_holiday_date, next_holiday_days_until, holiday_efficiency_extra_days, holiday_efficiency_multiplier",
+    scope: "Standard",
+    description: "Nächster gesetzlicher Feiertag (pro Profil im eigenen Bundesland) und Brückentag-Effizienz.",
+    keywords: "feiertag effizienz hebel brückentage",
+  },
+  {
+    fields: "upcoming_trips[]",
+    scope: "?include=trips",
+    description: "Liste kommender Reisen (über ?limit=1..20 begrenzbar, ohne private Notizen).",
+    keywords: "reiseliste kommende reisen limit",
+  },
+  {
+    fields: "next_trip_packing, next_packing_list (percent, remaining_items, needs_purchase, purchase_items, my_*)",
+    scope: "?include=packing",
+    description: "Packlisten-Fortschritt inklusive eigenständiger Listen ohne Reise, Einkaufsliste (max. 20 Titel) und persönlicher Werte unter by_profile.",
+    keywords: "packliste einkaufsliste offen gepackt besorgen persönlich",
+  },
+  {
+    fields: "next_school_vacation",
+    scope: "?include=vacations",
+    description: "Nächste Schulferien mit Start, Ende, Countdown und Bundesland.",
+    keywords: "schulferien ferien bundesland",
+  },
+  {
+    fields: "work_days_possible, work_days_net, absence_ratio_percent, bridge_days_used, mobile_days",
+    scope: "?include=stats",
+    description: "Jahreswerte für Arbeitstage, Abwesenheitsquote, genutzte Brückentage und mobiles Arbeiten (pro Profil).",
+    keywords: "arbeitstage abwesenheit brückentage mobiles arbeiten statistik",
+  },
+  {
+    fields: "sick_days",
+    scope: "?include=sick",
+    description: "Krankheitstage im Zieljahr (Summe und pro Profil; aus Datenschutzgründen nur auf Anfrage).",
+    keywords: "krankheit kranktage",
+  },
+  {
+    fields: "next_trip_budget, next_trip_cost",
+    scope: "?include=costs",
+    description: "Geplantes Budget und Kosten der nächsten Reise (und innerhalb von upcoming_trips[]).",
+    keywords: "kosten budget geld",
   },
 ]
 
@@ -552,10 +638,102 @@ function SectionLink({ href, label }: { href: string; label: string }) {
 
 export default function HelpClient() {
   const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const profiles = useStore((state) => state.profiles)
   const [searchQuery, setSearchQuery] = React.useState("")
   const [activeId, setActiveId] = React.useState<string>(TOC_ITEMS[0].id)
   const [openFaqIds, setOpenFaqIds] = React.useState<Record<string, boolean>>({})
   const [isSystemOpen, setIsSystemOpen] = React.useState<boolean | null>(null)
+  const [copiedSnippet, setCopiedSnippet] = React.useState<"homepage" | "ha" | null>(null)
+  const copyTimerRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
+  const profileSlugs = React.useMemo(() => {
+    const realProfiles = profiles.filter((p) => p.id !== "ALLE_FERIEN")
+    const slugMap = buildUniqueProfileSlugs(realProfiles)
+    return realProfiles.map((p) => ({
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      slug: slugMap.get(p.id) ?? "profile",
+    }))
+  }, [profiles])
+
+  const exampleSlug = profileSlugs[0]?.slug ?? "max_mustermann"
+
+  const homepageSnippet = React.useMemo(
+    () => `widget:
+  type: customapi
+  url: http://<SERVER-IP>:8666/api/v1/summary?include=packing
+  headers:
+    Authorization: "Bearer <DEIN-API-KEY>"
+  mappings:
+    - field: next_vacation_day_days_until
+      label: Nächster Urlaubstag
+      suffix: " Tage"
+    - field: next_trip_days_until
+      label: Nächste Reise
+      suffix: " Tage"
+    - field: by_profile.${exampleSlug}.leave_remaining
+      label: Resturlaub
+    - field: next_packing_list.percent
+      label: Packliste
+      suffix: "%"`,
+    [exampleSlug]
+  )
+
+  const homeAssistantSnippet = React.useMemo(
+    () => `rest:
+  - resource: "http://<SERVER-IP>:8666/api/v1/summary?include=packing"
+    scan_interval: 1800
+    headers:
+      Authorization: "Bearer <DEIN-API-KEY>"
+    sensor:
+      - name: "Nächster Urlaubstag"
+        value_template: "{{ value_json.next_vacation_day_days_until }}"
+        unit_of_measurement: "Tage"
+        json_attributes:
+          - next_vacation_day_date
+          - next_vacation_day_source
+      - name: "Nächste Reise"
+        value_template: "{{ value_json.next_trip_days_until }}"
+        unit_of_measurement: "Tage"
+        json_attributes:
+          - next_trip_title
+          - next_trip_start
+          - next_trip_end
+      - name: "Resturlaub"
+        value_template: "{{ value_json.by_profile.${exampleSlug}.leave_remaining }}"
+        unit_of_measurement: "Tage"
+      - name: "Packliste"
+        value_template: "{{ value_json.next_packing_list.percent if value_json.next_packing_list else 0 }}"
+        unit_of_measurement: "%"
+        json_attributes_path: "$.next_packing_list"
+        json_attributes:
+          - title
+          - remaining_items
+          - purchase_items`,
+    [exampleSlug]
+  )
+
+  const handleCopySnippet = async (kind: "homepage" | "ha", text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedSnippet(kind)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedSnippet(null), 2000)
+    } catch {
+      setCopiedSnippet(null)
+    }
+  }
 
   const query = normalizeQuery(searchQuery)
 
@@ -588,6 +766,14 @@ export default function HelpClient() {
           matchesQuery(query, item.label, item.keywords) ||
           APP_MODULES.some((m) => matchesQuery(query, m.title, m.description, m.keywords)) ||
           PACKING_SYMBOLS.some((s) => matchesQuery(query, s.label, s.detail, s.keywords))
+        )
+      }
+      if (item.id === "system") {
+        return (
+          matchesQuery(query, item.label, item.keywords) ||
+          API_FIELD_ROWS.some((row) =>
+            matchesQuery(query, row.fields, row.scope, row.description, row.keywords)
+          )
         )
       }
       return matchesQuery(query, item.label, item.keywords)
@@ -1357,14 +1543,172 @@ export default function HelpClient() {
                             ,{" "}
                             <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200">
                               ?year=&lt;YYYY&gt;
+                            </code>
+                            ,{" "}
+                            <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200">
+                              ?statuses=...
+                            </code>
+                            ,{" "}
+                            <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200">
+                              ?types=...
+                            </code>
+                            ,{" "}
+                            <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200">
+                              ?limit=1..20
                             </code>{" "}
                             und{" "}
                             <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200">
-                              ?limit=1..20
+                              ?expiryWarningDays=0..365
                             </code>
                             .
                           </p>
                         </div>
+
+                        <div className="space-y-2 pt-1">
+                          <p className="font-bold text-slate-800 dark:text-slate-100">
+                            Deine Profil-Slugs (by_profile.&lt;slug&gt;)
+                          </p>
+                          {profileSlugs.length === 0 ? (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              Noch keine Profile angelegt. Sobald du ein Profil erstellst, erscheint
+                              hier sein Schlüssel für{" "}
+                              <code className="font-mono text-xs">by_profile.&lt;slug&gt;</code>.
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {profileSlugs.map((item) => (
+                                <span
+                                  key={item.id}
+                                  className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-white/[0.06] text-xs text-slate-800 dark:text-slate-200"
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: item.color }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="font-medium">{item.name}</span>
+                                  <code className="font-mono text-[11px] text-brand-700 dark:text-brand-300">
+                                    by_profile.{item.slug}
+                                  </code>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-2 pt-1">
+                          <p className="font-bold text-slate-800 dark:text-slate-100">
+                            Abgreifbare Werte im Überblick
+                          </p>
+                          <div className="data-table-card overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-xs min-w-[560px]">
+                              <thead className="data-table-head">
+                                <tr className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                  <th className="py-2.5 px-3 font-semibold">Feld / Pfad</th>
+                                  <th className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                                    Bereich
+                                  </th>
+                                  <th className="py-2.5 px-3 font-semibold">Bedeutung</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-200/70 dark:divide-white/5">
+                                {API_FIELD_ROWS.map((row) => (
+                                  <tr key={row.fields}>
+                                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-800 dark:text-slate-100 align-top">
+                                      {row.fields}
+                                    </td>
+                                    <td className="py-2.5 px-3 font-mono text-[11px] text-brand-700 dark:text-brand-300 whitespace-nowrap align-top">
+                                      {row.scope}
+                                    </td>
+                                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 align-top">
+                                      {row.description}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Die meisten Werte liegen sowohl auf Top-Level (Summe bzw. frühester
+                            Termin) als auch einzeln pro Person unter{" "}
+                            <code className="font-mono text-[11px]">profiles[]</code> und{" "}
+                            <code className="font-mono text-[11px]">by_profile.&lt;slug&gt;</code>.
+                            Private Notizen, Belege und das virtuelle Profil{" "}
+                            <code className="font-mono text-[11px]">ALLE_FERIEN</code> werden nie
+                            ausgegeben. Die vollständige Feld-Referenz steht im Repository unter{" "}
+                            <code className="font-mono text-[11px]">docs/API.md</code>.
+                          </p>
+                        </div>
+
+                        <details className="group/snippets pt-1 border-t border-slate-200/60 dark:border-white/10">
+                          <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-colors min-h-[44px] cursor-pointer">
+                            <ChevronDown
+                              className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 -rotate-90 group-open/snippets:rotate-0 motion-safe:transition-transform motion-safe:duration-200"
+                              aria-hidden="true"
+                            />
+                            <span>Beispiel-Konfigurationen (Homepage &amp; Home Assistant)</span>
+                          </summary>
+
+                          <div className="space-y-4 pt-2 pb-1">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                  Homepage (customapi-Widget)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopySnippet("homepage", homepageSnippet)}
+                                  aria-label="Homepage YAML-Beispiel kopieren"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-200/70 dark:bg-white/10 hover:bg-slate-300/70 dark:hover:bg-white/15 transition-colors min-h-[36px] cursor-pointer"
+                                >
+                                  {copiedSnippet === "homepage" ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                      <span>Kopiert</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Kopieren</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <pre className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-[#04070b] text-slate-100 p-3.5 text-[11px] leading-relaxed font-mono">
+                                <code>{homepageSnippet}</code>
+                              </pre>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                  Home Assistant (rest:-Integration)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopySnippet("ha", homeAssistantSnippet)}
+                                  aria-label="Home Assistant YAML-Beispiel kopieren"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-200/70 dark:bg-white/10 hover:bg-slate-300/70 dark:hover:bg-white/15 transition-colors min-h-[36px] cursor-pointer"
+                                >
+                                  {copiedSnippet === "ha" ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                      <span>Kopiert</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Kopieren</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <pre className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-[#04070b] text-slate-100 p-3.5 text-[11px] leading-relaxed font-mono">
+                                <code>{homeAssistantSnippet}</code>
+                              </pre>
+                            </div>
+                          </div>
+                        </details>
                       </div>
                     </details>
                   </section>

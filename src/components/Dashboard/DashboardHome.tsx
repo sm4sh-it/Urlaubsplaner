@@ -9,6 +9,7 @@ import TripModal from "./TripModal"
 import { getProfileStatsForYear } from "@/lib/profileUtils"
 import { calculateTripVacationCost, isVacationCostingDay, tripOverlapsYear } from "@/lib/tripUtils"
 import { getLocalTodayStr } from "@/lib/dateUtils"
+import { formatCurrency, formatNumber } from "@/lib/budgetUtils"
 import { Plus, ArrowRight } from "lucide-react"
 import YearlyContributionGraph from "./YearlyContributionGraph"
 import EmptyState from "@/components/ui/EmptyState"
@@ -106,7 +107,7 @@ export default function DashboardHome() {
         </span>
         <span className="w-px h-5 bg-slate-300 dark:bg-slate-700 hidden sm:block" />
         <span className="flex items-center gap-1.5">
-          Gesamturlaub <strong className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">{totalRemainingLeave} / {totalAnnualLeave}</strong>
+          Gesamturlaub <strong className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100">{formatNumber(totalRemainingLeave, 1, 0)} / {formatNumber(totalAnnualLeave, 1, 0)}</strong>
         </span>
         <span className="w-px h-5 bg-slate-300 dark:bg-slate-700 hidden sm:block" />
         <span className="flex items-center gap-1.5">
@@ -180,10 +181,10 @@ export default function DashboardHome() {
             Bislang keine vergangenen Reisen im Jahr {selectedYear}.
           </div>
         ) : (
-          <div className="bg-white dark:bg-[#161f28]/70 border border-slate-200 dark:border-white/10 rounded-xl shadow-xs overflow-hidden">
+          <div className="data-table-card shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm text-slate-600 dark:text-slate-300 border-collapse">
-                <thead className="bg-slate-50/90 dark:bg-[#070c12]/70 border-b border-slate-200/80 dark:border-white/10 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <thead className="data-table-head">
                   <tr>
                     <th className="py-3 pl-4 sm:pl-5 pr-4 font-semibold">Reise</th>
                     <th className="py-3 px-4 font-semibold">Zeitraum</th>
@@ -216,7 +217,7 @@ export default function DashboardHome() {
                             handleOpenEdit(trip)
                           }
                         }}
-                        className="hover:bg-slate-50/90 dark:hover:bg-brand-500/[0.05] cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/60"
+                        className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/60"
                       >
                         <td className="py-3.5 pl-4 sm:pl-5 pr-4 font-bold text-slate-800 dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                           {trip.title}
@@ -225,7 +226,7 @@ export default function DashboardHome() {
                           {start} – {end}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold tabular-nums">
-                          {trip.isHalfDay ? (trip.duration === 1 ? "0.5 Tag" : `${trip.duration * 0.5} Tage`) : `${trip.duration} Tage`}
+                          {trip.isHalfDay ? (trip.duration === 1 ? "0,5 Tag" : `${formatNumber(trip.duration * 0.5, 1, 0)} Tage`) : `${trip.duration} Tage`}
                         </td>
                         <td className="py-3.5 px-4 hidden md:table-cell text-slate-600 dark:text-slate-300 truncate max-w-[200px]">
                           {locationText || "-"}
@@ -239,7 +240,7 @@ export default function DashboardHome() {
                           <AvatarGroup profiles={tripProfiles} size="xs" max={3} />
                         </td>
                         <td className="py-3.5 pl-4 pr-4 sm:pr-5 text-right font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
-                          {trip.cost != null && trip.cost > 0 ? `${trip.cost.toFixed(2)} €` : "-"}
+                          {trip.cost != null && trip.cost > 0 ? formatCurrency(trip.cost) : "-"}
                         </td>
                       </tr>
                     )

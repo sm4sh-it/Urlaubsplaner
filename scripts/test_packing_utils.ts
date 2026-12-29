@@ -5,6 +5,7 @@ import {
   filterPackingItems,
   generateItemsFromPresets,
   getFlightWarning,
+  groupPackingItemsByLuggage,
   hasFlightTransport,
   parseExternalParticipants,
   parseTransportList,
@@ -299,6 +300,63 @@ assert(
 assert(
   combinedGenerated.some((i) => i.title === "Drohne & Akkus" && i.isShared),
   "Custom module items merge cleanly with overrides"
+)
+
+console.log("\n--- TEST 10: Packort-Gruppierung & alphabetische Sortierung ---")
+const luggageSample = [
+  { title: "Zahnpasta", isPacked: false, luggageType: "CHECKED_LUGGAGE", order: 0, assignee: { name: "Max" } },
+  { title: "Socken", isPacked: true, luggageType: "CHECKED_LUGGAGE", order: 1, assignee: { name: "Anna" } },
+  { title: "Socken", isPacked: false, luggageType: "CHECKED_LUGGAGE", order: 2, assignee: { name: "Max" } },
+  { title: "Äpfel", isPacked: false, luggageType: "CHECKED_LUGGAGE", order: 3, assignee: null },
+  { title: "Buch", isPacked: false, luggageType: "CHECKED_LUGGAGE", order: 4, assignee: null },
+  { title: "Reisepass", isPacked: false, luggageType: "HAND_LUGGAGE", order: 0, assignee: null },
+  { title: "Sonstiges Teil", isPacked: false, luggageType: null, order: 0, assignee: null },
+  { title: "Socken", isPacked: false, luggageType: "CHECKED_LUGGAGE", order: 5, assignee: { name: "Anna" } },
+]
+
+const screenGroups = groupPackingItemsByLuggage({
+  filteredItems: luggageSample,
+  scopedItems: luggageSample,
+  sortPackedToBottom: true,
+})
+assert(
+  JSON.stringify(screenGroups.map((g) => g.key)) ===
+    JSON.stringify(["CHECKED_LUGGAGE", "HAND_LUGGAGE", "UNSPECIFIED"]),
+  "Orders groups CHECKED_LUGGAGE -> HAND_LUGGAGE -> UNSPECIFIED and omits empty ON_BODY"
+)
+assert(
+  JSON.stringify(screenGroups[0].items.map((i) => `${i.title}:${i.assignee?.name ?? "-"}:${i.isPacked ? 1 : 0}`)) ===
+    JSON.stringify([
+      "Äpfel:-:0",
+      "Buch:-:0",
+      "Socken:Anna:0",
+      "Socken:Max:0",
+      "Zahnpasta:Max:0",
+      "Socken:Anna:1",
+    ]),
+  "Screen sort puts unpacked items first in German A-Z order with assignee tie-breaker, packed at bottom"
+)
+assert(
+  screenGroups[0].packedCount === 1 && screenGroups[0].totalCount === 6,
+  "Computes packedCount and totalCount per luggage group"
+)
+
+const printGroups = groupPackingItemsByLuggage({
+  filteredItems: luggageSample,
+  scopedItems: luggageSample,
+  sortPackedToBottom: false,
+})
+assert(
+  JSON.stringify(printGroups[0].items.map((i) => `${i.title}:${i.assignee?.name ?? "-"}:${i.isPacked ? 1 : 0}`)) ===
+    JSON.stringify([
+      "Äpfel:-:0",
+      "Buch:-:0",
+      "Socken:Anna:1",
+      "Socken:Anna:0",
+      "Socken:Max:0",
+      "Zahnpasta:Max:0",
+    ]),
+  "Print sort stays strictly German A-Z ignoring isPacked"
 )
 
 console.log("\nAlle Packlisten-Tests erfolgreich bestanden!")

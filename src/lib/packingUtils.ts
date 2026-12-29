@@ -349,3 +349,99 @@ export function filterPackingItems<
     return true
   })
 }
+
+export type PackingGroupBy = "category" | "luggage"
+export type LuggageGroupKey = LuggageType | "UNSPECIFIED"
+
+export const LUGGAGE_GROUP_ORDER: {
+  key: LuggageGroupKey
+  label: string
+  shortLabel: string
+}[] = [
+  { key: "CHECKED_LUGGAGE", label: "Koffer / Aufgabegepäck", shortLabel: "Koffer" },
+  { key: "HAND_LUGGAGE", label: "Handgepäck", shortLabel: "Handgepäck" },
+  { key: "ON_BODY", label: "Am Körper", shortLabel: "Am Körper" },
+  { key: "UNSPECIFIED", label: "Ohne Packort", shortLabel: "Ohne Packort" },
+]
+
+export function normalizeLuggageGroupKey(luggageType?: string | null): LuggageGroupKey {
+  if (
+    luggageType === "HAND_LUGGAGE" ||
+    luggageType === "CHECKED_LUGGAGE" ||
+    luggageType === "ON_BODY"
+  ) {
+    return luggageType
+  }
+  return "UNSPECIFIED"
+}
+
+type SortablePackingItem = Pick<PackingItem, "title"> & {
+  order?: number
+  assignee?: { name: string } | null
+}
+
+export function comparePackingItemsAlpha(
+  a: SortablePackingItem,
+  b: SortablePackingItem
+): number {
+  const titleCmp = a.title.localeCompare(b.title, "de", {
+    sensitivity: "base",
+    numeric: true,
+  })
+  if (titleCmp !== 0) return titleCmp
+
+  const assigneeA = a.assignee?.name ?? ""
+  const assigneeB = b.assignee?.name ?? ""
+  const assigneeCmp = assigneeA.localeCompare(assigneeB, "de", {
+    sensitivity: "base",
+  })
+  if (assigneeCmp !== 0) return assigneeCmp
+
+  return (a.order ?? 0) - (b.order ?? 0)
+}
+
+export interface LuggagePackingGroup<T> {
+  key: LuggageGroupKey
+  label: string
+  shortLabel: string
+  items: T[]
+  totalCount: number
+  packedCount: number
+}
+
+export function groupPackingItemsByLuggage<
+  T extends Pick<PackingItem, "title" | "isPacked" | "luggageType"> & {
+    order?: number
+    assignee?: { name: string } | null
+  }
+>(params: {
+  filteredItems: T[]
+  scopedItems: T[]
+  sortPackedToBottom?: boolean
+}): LuggagePackingGroup<T>[] {
+  const sortPackedToBottom = params.sortPackedToBottom ?? true
+
+  return LUGGAGE_GROUP_ORDER.map((group) => {
+    const items = params.filteredItems
+      .filter((item) => normalizeLuggageGroupKey(item.luggageType) === group.key)
+      .sort((a, b) =>
+        sortPackedToBottom
+          ? Number(a.isPacked) - Number(b.isPacked) || comparePackingItemsAlpha(a, b)
+          : comparePackingItemsAlpha(a, b)
+      )
+
+    const scopedInGroup = params.scopedItems.filter(
+      (item) => normalizeLuggageGroupKey(item.luggageType) === group.key
+    )
+    const packedCount = scopedInGroup.filter((item) => item.isPacked).length
+
+    return {
+      key: group.key,
+      label: group.label,
+      shortLabel: group.shortLabel,
+      items,
+      totalCount: scopedInGroup.length,
+      packedCount,
+    }
+  }).filter((group) => group.items.length > 0)
+}

@@ -16,6 +16,7 @@ import {
 import { BudgetCategory, BudgetExpense } from "@/types"
 import {
   formatCurrency,
+  formatNumber,
   calculateCategoryBreakdown,
   calculateDailyAverage,
   calculateTotalExpenses,
@@ -230,7 +231,7 @@ export default function AnalyticsTab({
                     backgroundColor: item.color,
                   }}
                   className="h-full transition-all duration-500"
-                  title={`${item.name}: ${item.percent.toFixed(1)}%`}
+                  title={`${item.name}: ${formatNumber(item.percent, 1)}%`}
                 />
               ))}
             </div>
@@ -252,7 +253,7 @@ export default function AnalyticsTab({
                         {item.name}
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
-                        {item.count} Posten ({item.percent.toFixed(1)}%)
+                        {item.count} Posten ({formatNumber(item.percent, 1)}%)
                       </span>
                     </div>
                   </div>

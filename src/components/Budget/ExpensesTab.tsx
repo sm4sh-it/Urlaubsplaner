@@ -299,7 +299,7 @@ export default function ExpensesTab({
                       </span>
                     ) : exp.splits && exp.splits.length > 0 ? (
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium font-mono tabular-nums">
-                        Ø {(exp.amount / exp.splits.length).toFixed(2)} {currency} / P.
+                        Ø {formatCurrency(exp.amount / exp.splits.length, currency)} / P.
                       </span>
                     ) : null}
                   </div>

@@ -3,6 +3,7 @@
 import { useStore } from "@/store/useStore"
 import { useMemo } from "react"
 import { isVacationCostingDay } from "@/lib/tripUtils"
+import { SHORT_MONTHS } from "@/lib/dateUtils"
 
 const ENTRY_ALIASES: Record<string, string> = {
   'UE': 'Ü',
@@ -88,7 +89,7 @@ export default function YearlyContributionGraph() {
       // Track months
       if (isCurrentYear && currentDate.getDate() === 1) {
         monthsArray.push({
-          label: currentDate.toLocaleString('de-DE', { month: 'short' }),
+          label: SHORT_MONTHS[currentDate.getMonth()],
           colIndex: Math.floor(daysArray.length / 7)
         })
       }
@@ -352,15 +353,18 @@ export default function YearlyContributionGraph() {
                 gridTemplateColumns: `repeat(${weeksCount}, minmax(0, 1fr))`,
               }}
             >
-              {months.map((m, i) => (
-                <div
-                  key={i}
-                  className="truncate"
-                  style={{ gridColumnStart: m.colIndex + 1 }}
-                >
-                  {m.label}
-                </div>
-              ))}
+              {months.map((m, i) => {
+                const nextColIndex = months[i + 1]?.colIndex ?? weeksCount
+                return (
+                  <div
+                    key={i}
+                    className="whitespace-nowrap flex items-center"
+                    style={{ gridColumn: `${m.colIndex + 1} / ${nextColIndex + 1}` }}
+                  >
+                    {m.label}
+                  </div>
+                )
+              })}
             </div>
 
             {/* Days 7-row Heatmap Grid */}
